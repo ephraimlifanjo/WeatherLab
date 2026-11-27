@@ -1,145 +1,20 @@
 <!doctype html>
 <html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f9fc">
-  <meta name="description" content="WeatherLab : mini-projet académique NoSQL avec une vraie météo, MongoDB et Cassandra.">
-  <title>WeatherLab — Mini-projet NoSQL</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" defer></script>
-</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f2f6fc"><meta name="description" content="WeatherLab — météo et prévisions, projet NoSQL MongoDB et Cassandra."><title>WeatherLab — Votre météo</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><script src="/app.js" defer></script></head>
 <body>
-  <div class="container">
-    <header class="header">
-      <a class="logo" href="/" aria-label="WeatherLab, accueil"><span class="logo-icon">☁</span> Weather<span>Lab</span></a>
-      <div class="header-right"><span class="live"><span class="green-dot"></span> Météo en direct</span><span class="project-tag">Mini-projet étudiant</span></div>
-    </header>
-
-    <main>
-      <section class="intro">
-        <span class="eyebrow">UN MINI-PROJET ACADÉMIQUE</span>
-        <h1>Quel temps fait-il <span>aujourd'hui ?</span></h1>
-        <p>Recherche une ville et consulte sa météo. Les bases NoSQL sont expliquées plus bas.</p>
-        <form id="search-form" class="search-form" role="search">
-          <label class="sr-only" for="city-search">Nom de la ville</label>
-          <span class="search-icon" aria-hidden="true">⌕</span>
-          <input id="city-search" name="city" type="search" placeholder="Rechercher une ville, ex. Douala" autocomplete="off" required minlength="2" maxlength="70">
-          <button type="submit" id="search-button">Rechercher</button>
-        </form>
-        <div id="city-results" class="city-results" aria-label="Choisir une ville" hidden></div>
-        <div class="quick-search" aria-label="Villes rapides">
-          <span>Essayer :</span>
-          <button data-city="Douala" type="button">Douala</button>
-          <button data-city="Yaoundé" type="button">Yaoundé</button>
-          <button data-city="Ngaoundéré" type="button">Ngaoundéré</button>
-        </div>
-      </section>
-
-      <div id="notice" class="notice" role="alert" hidden></div>
-
-      <section class="weather-grid" aria-label="Météo">
-        <article class="current-weather">
-          <div class="current-top">
-            <span class="weather-label">MÉTÉO ACTUELLE</span>
-            <button class="refresh-button" id="refresh-button" type="button" title="Actualiser" aria-label="Actualiser la météo">↻</button>
-          </div>
-          <div class="location"><span aria-hidden="true">⌖</span> <span id="city-name">Douala, Cameroun</span></div>
-          <div class="temperature-line">
-            <div class="temperature"><span id="temperature">--</span><span class="degree">°C</span></div>
-            <span id="weather-icon" class="weather-icon" aria-hidden="true">⛅</span>
-          </div>
-          <h2 id="description">Chargement de la météo...</h2>
-          <p id="feels-like" class="feels-like">Température ressentie : —</p>
-          <p id="updated" class="updated">Données : Open-Meteo</p>
-          <div class="weather-stats">
-            <div><span>💧 Humidité</span><strong id="humidity">-- %</strong></div>
-            <div><span>🍃 Vent</span><strong id="wind">-- km/h</strong></div>
-            <div><span>🌧 Pluie</span><strong id="rain">-- mm</strong></div>
-          </div>
-        </article>
-
-        <article class="card forecast">
-          <div class="card-heading"><div><span class="eyebrow">PRÉVISIONS</span><h2>5 prochains jours</h2></div><span class="mini-icon">☀</span></div>
-          <div id="forecast-list" class="forecast-list"><p class="empty">Chargement des prévisions...</p></div>
-          <p class="source">Données : <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · Usage pédagogique non commercial</p>
-        </article>
-      </section>
-
-      <section class="section" aria-labelledby="data-title">
-        <div class="section-heading">
-          <div><span class="eyebrow">PARTIE TECHNIQUE</span><h2 id="data-title">Démonstration des bases NoSQL</h2><p>Deux opérations à montrer au professeur : enregistrer une ville et consulter l'historique.</p></div>
-          <button id="check-button" class="secondary-button" type="button">↻ Tester les bases</button>
-        </div>
-
-        <div class="database-grid">
-          <article class="card db-card">
-            <div class="db-heading"><span class="db-icon mongo-icon">M</span><div><h3>MongoDB</h3><p>Enregistre les villes favorites</p></div><span id="mongo-status" class="status">Vérification</span></div>
-            <div class="db-action"><button id="save-button" class="secondary-button" type="button" disabled>♡ Enregistrer cette ville</button><small id="save-hint" class="action-hint">Connexion à MongoDB requise</small></div>
-            <div class="saved-heading">Villes enregistrées</div>
-            <div id="favorites-list" class="favorites-list"><p class="empty">Connexion à MongoDB...</p></div>
-          </article>
-          <article class="card db-card">
-            <div class="db-heading"><span class="db-icon cassandra-icon">C</span><div><h3>Cassandra</h3><p>Garde l'historique météo</p></div><span id="cassandra-status" class="status">Vérification</span></div>
-            <p class="db-explainer">Chaque consultation peut ajouter une ligne avec la température et l'heure de la consultation.</p>
-            <div class="saved-heading">Dernières consultations <span id="history-count"></span></div>
-            <div id="history-list" class="history-list"><p class="empty">Vérification de Cassandra...</p></div>
-          </article>
-        </div>
-        <p class="help-text" id="database-help">Les deux bases fonctionnent avec Docker sur ton ordinateur. Sur Vercel, il faut connecter des bases hébergées.</p>
-      </section>
-
-      <details class="learn-code">
-        <summary>
-          <span class="learn-icon" aria-hidden="true">{ }</span>
-          <span><strong>Comprendre le code en 2 minutes</strong><small>Du HTML et du JavaScript simples, sans React ni framework frontend.</small></span>
-          <span class="learn-chevron" aria-hidden="true">⌄</span>
-        </summary>
-        <div class="learn-content">
-          <p>Un seul chemin : le navigateur demande la météo à <code>Express.js</code>, puis le serveur parle à Open-Meteo et aux deux bases NoSQL.</p>
-          <div class="learning-grid">
-            <div class="learning-card">
-              <span class="eyebrow">01 · HTML</span>
-              <h3>Une page web</h3>
-              <p>L'utilisateur saisit le nom d'une ville.</p>
-              <pre><code>&lt;input id="city-search" placeholder="Ville"&gt;
-&lt;button&gt;Rechercher&lt;/button&gt;</code></pre>
-            </div>
-            <div class="learning-card">
-              <span class="eyebrow">02 · JAVASCRIPT</span>
-              <h3>Appeler le serveur</h3>
-              <p>Le navigateur reçoit du JSON, puis affiche la météo.</p>
-              <pre><code>const reponse = await fetch('/api/search?q=Douala');
-const donnees = await reponse.json();</code></pre>
-            </div>
-            <div class="learning-card">
-              <span class="eyebrow">03 · EXPRESS.JS</span>
-              <h3>Créer une route API</h3>
-              <p>Express écoute une adresse et renvoie les données demandées.</p>
-              <pre><code>app.get('/api/health', async (req, res) =&gt; {
-  res.json(await dbHealth());
-});</code></pre>
-            </div>
-            <div class="learning-card">
-              <span class="eyebrow">04 · BASES NoSQL</span>
-              <h3>Deux façons de stocker</h3>
-              <p>MongoDB conserve les favoris. Cassandra conserve les consultations horodatées.</p>
-              <pre><code>MongoDB : db.favorites.find()
-Cassandra : SELECT * FROM weather_by_city_day</code></pre>
-            </div>
-          </div>
-          <p class="learn-footnote">Le code ci-dessus est un exemple pédagogique raccourci. Les fonctions complètes sont dans <a href="https://github.com/ephraimlifanjo/WeatherLab" target="_blank" rel="noopener noreferrer">le dépôt GitHub</a>. MongoDB et Cassandra doivent être connectés pour exécuter réellement les opérations de stockage.</p>
-        </div>
-      </details>
-
-      <section class="how-it-works" aria-label="Comment ça fonctionne">
-        <h2>Comment ça marche ?</h2>
-        <div class="steps"><div><span>1</span><p><strong>Open-Meteo</strong><small>Open-Meteo donne la météo.</small></p></div><span class="step-arrow">→</span><div><span>2</span><p><strong>MongoDB</strong><small>Enregistre les villes favorites.</small></p></div><span class="step-arrow">→</span><div><span>3</span><p><strong>Cassandra</strong><small>Conserve les consultations météo.</small></p></div></div>
-      </section>
-    </main>
-
-    <footer><span>WeatherLab · Projet NoSQL · HTML, CSS, JavaScript &amp; Express.js</span><a href="https://github.com/ephraimlifanjo/WeatherLab" target="_blank" rel="noopener noreferrer">Code source ↗</a></footer>
-  </div>
-</body>
-</html>
+<div class="shell">
+<aside class="sidebar"><a class="brand" href="/"><span class="brand-icon" aria-hidden="true">☀</span><span>Weather<span class="accent">Lab</span><small>Votre météo, simplement.</small></span></a>
+<nav aria-label="Navigation principale"><a class="nav-link selected" href="#overview">⌂ <span>Aujourd'hui</span></a><a class="nav-link" href="#forecast">◷ <span>Prévisions</span></a><a class="nav-link" href="#favorites">♡ <span>Mes villes</span></a><a class="nav-link" href="#lab">▤ <span>Data Lab</span></a></nav>
+<div class="side-note"><strong>WeatherLab</strong><small>Projet académique NoSQL</small><a href="https://github.com/ephraimlifanjo/WeatherLab" target="_blank" rel="noopener noreferrer">Code source ↗</a></div></aside>
+<div class="workspace"><header class="topbar"><a href="/" class="mobile-brand"><span class="brand-icon">☀</span> WeatherLab</a><div class="top-label">Tableau météo</div><div class="controls"><div class="unit-toggle" role="group" aria-label="Unité de température"><button id="unit-c" aria-pressed="true" type="button">°C</button><button id="unit-f" aria-pressed="false" type="button">°F</button></div><button id="theme-toggle" class="icon-button" type="button" aria-label="Changer de thème" aria-pressed="false">◐</button></div></header>
+<main id="overview"><div class="intro"><div><span class="eyebrow">VOTRE MÉTÉO</span><h1>Quel temps fait-il ?</h1><p>Consultez les conditions et préparez votre journée.</p></div><div class="search-area"><form id="search-form" class="search-form" role="search"><label class="sr-only" for="city-search">Nom de la ville</label><span aria-hidden="true">⌕</span><input id="city-search" name="city" type="search" placeholder="Rechercher une ville…" autocomplete="off" required minlength="2" maxlength="70"><button id="search-button" type="submit">Rechercher</button></form><div id="city-results" class="city-results" hidden></div></div></div>
+<div class="quick-search" aria-label="Villes rapides"><span>Villes populaires</span><button data-city="Douala" type="button">Douala</button><button data-city="Yaoundé" type="button">Yaoundé</button><button data-city="Ngaoundéré" type="button">Ngaoundéré</button></div>
+<div id="notice" class="notice" role="alert" hidden></div>
+<div class="dashboard"><section class="current-weather" aria-label="Météo actuelle"><div class="current-top"><span class="weather-label">CONDITIONS ACTUELLES</span><button id="refresh-button" class="refresh-button" type="button" aria-label="Actualiser la météo">↻</button></div><h2 id="city-name">Douala, Cameroun</h2><p id="weather-date" class="weather-date">—</p><div class="temperature-line"><div class="temperature"><span id="temperature">—</span><span id="degree" class="degree">°C</span></div><span id="weather-icon" class="weather-icon" aria-hidden="true">⛅</span></div><h3 id="description">Chargement…</h3><p id="feels-like">Température ressentie : —</p><p id="minmax">—</p><p id="updated" class="updated" aria-live="polite">Source : Open-Meteo</p></section>
+<section class="details-panel" aria-label="Conditions détaillées"><div class="section-head"><h2>Conditions du jour</h2><span class="muted">En détail</span></div><div class="metrics"><article class="metric"><span class="metric-icon blue">💧</span><span>Humidité</span><strong id="humidity">—</strong></article><article class="metric"><span class="metric-icon green">≋</span><span>Vent</span><strong id="wind">—</strong></article><article class="metric"><span class="metric-icon blue">☂</span><span>Précipitations</span><strong id="rain">—</strong></article><article class="metric"><span class="metric-icon amber">☀</span><span>Indice UV max.</span><strong id="uv">—</strong></article><article class="metric"><span class="metric-icon green">◉</span><span>Pression</span><strong id="pressure">—</strong></article><article class="metric"><span class="metric-icon amber">◒</span><span>Lever / coucher</span><strong id="sun-times">—</strong></article></div></section>
+<section class="card hourly"><div class="section-head"><div><span class="eyebrow">AU FIL DE LA JOURNÉE</span><h2>Prochaines 24 heures</h2></div><span class="muted">Heure locale</span></div><div id="hourly-list" class="hourly-list" aria-label="Prévisions horaires"><p>Chargement…</p></div></section>
+<section class="card forecast" id="forecast"><div class="section-head"><div><span class="eyebrow">CETTE SEMAINE</span><h2>Prévisions sur 7 jours</h2></div></div><div id="forecast-list" class="forecast-list"><p>Chargement…</p></div></section></div>
+<section class="card favorites-section" id="favorites"><div class="section-head"><div><span class="eyebrow">VOS LIEUX</span><h2>Mes villes favorites</h2></div><button id="save-button" class="secondary-button" type="button" disabled>♡ Enregistrer cette ville</button></div><p id="save-hint" class="muted">Vérification de MongoDB…</p><div id="favorites-list" class="favorites-list"></div></section>
+<section class="lab-section" id="lab"><div class="section-head"><div><span class="eyebrow">PROJET ACADÉMIQUE</span><h2>Data Lab</h2><p class="muted">Démonstration des deux bases NoSQL.</p></div><button id="check-button" class="secondary-button" type="button">↻ Tester les bases</button></div><div class="db-grid"><article class="card"><div class="db-heading"><span class="db-icon green">M</span><div><h3>MongoDB</h3><p class="muted">Villes favorites</p></div><span id="mongo-status" class="status">Vérification</span></div><p>Les favoris sont enregistrés sous forme de documents.</p><a href="#favorites">Voir les favoris →</a></article><article class="card"><div class="db-heading"><span class="db-icon blue">C</span><div><h3>Cassandra</h3><p class="muted">Historique météo</p></div><span id="cassandra-status" class="status">Vérification</span></div><h4>Dernières consultations <span id="history-count"></span></h4><div id="history-list" class="history-list">Vérification…</div></article></div><p class="muted" id="database-help">Vérification des connexions…</p></section>
+<footer>WeatherLab · Données : <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · Usage pédagogique non commercial</footer></main></div></div>
+<nav class="mobile-nav" aria-label="Navigation mobile"><a href="#overview">⌂<span>Aujourd'hui</span></a><a href="#forecast">◷<span>Prévisions</span></a><a href="#favorites">♡<span>Mes villes</span></a><a href="#lab">▤<span>Data Lab</span></a></nav></body></html>
