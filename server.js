@@ -1,68 +1,34 @@
 'use strict';
 require('dotenv').config();
-const path = require('node:path');
-const express = require('express');
-const { coordinates, badRequest, safeText, visitorId } = require('./lib/helpers');
-const { getWeather, searchCities } = require('./lib/weather');
-const { dbHealth, listFavorites, putFavorite, deleteFavorite, saveObservation, getHistory } = require('./lib/databases');
-const app = express();
-app.disable('x-powered-by');
-app.use(express.json({ limit: '16kb' }));
-if (!process.env.VERCEL) app.use(express.static(path.join(__dirname, 'public')));
-// Vercel's Express handler takes / before its static CDN routing. Redirect to the deployed HTML.
-app.get('/', (_req, res) => res.redirect(302, '/index.html'));
-app.get('/api/health', async (_req, res) => {
-  const status = await dbHealth();
-  res.set('Cache-Control', 'no-store').json({ service: 'WeatherLab', weather: 'Open-Meteo', ...status, time: new Date().toISOString() });
-});
-app.get('/api/search', async (req, res, next) => {
-  try {
-    const q = safeText(req.query.q, 70);
-    if (q.length < 2) throw badRequest('Enter at least 2 characters.');
-    res.json({ cities: await searchCities(q) });
-  } catch (e) { next(e); }
-});
-app.get('/api/weather', async (req, res, next) => {
-  try {
-    const { lat, lon } = coordinates(req.query);
-    const city = { lat, lon, name: safeText(req.query.name) || 'Selected city' };
-    const weather = await getWeather(lat, lon);
-    let recorded = false;
-    try { await saveObservation(city, weather); recorded = true; }
-    catch (e) { console.warn('History storage:', e.message); }
-    res.set('Cache-Control', 'private, max-age=120').json({ city, ...weather, recorded });
-  } catch (e) { next(e); }
-});
-app.get('/api/history', async (req, res, next) => {
-  try { const { lat, lon } = coordinates(req.query); res.json({ observations: await getHistory(lat, lon) }); }
-  catch (e) { next(e); }
-});
-app.get('/api/favorites', async (req, res, next) => {
-  try { res.set('Cache-Control', 'no-store').json({ cities: await listFavorites(visitorId(req)) }); }
-  catch (e) { next(e); }
-});
-app.post('/api/favorites', async (req, res, next) => {
-  try {
-    const id = visitorId(req), { lat, lon } = coordinates(req.body || {});
-    const name = safeText(req.body.name);
-    if (!name) throw badRequest('City name is required.');
-    res.status(201).json({ city: await putFavorite(id, { lat, lon, name, country: safeText(req.body.country), region: safeText(req.body.region) }) });
-  } catch (e) { next(e); }
-});
-app.delete('/api/favorites/:key', async (req, res, next) => {
-  try {
-    if (!/^-?\d+\.\d{3}_-?\d+\.\d{3}$/.test(req.params.key)) throw badRequest('Invalid city key.');
-    res.json({ removed: await deleteFavorite(visitorId(req), req.params.key) });
-  } catch (e) { next(e); }
-});
-app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown API endpoint.' }));
-app.use((error, _req, res, _next) => {
-  const code = error.status || (/not configured|temporarily unavailable|ECONNREFUSED|Server selection timed out/i.test(error.message) ? 503 : 500);
-  if (code >= 500) console.error('WeatherLab error:', error.message);
-  res.status(code).json({ error: code === 503 ? 'Database unavailable. Check its connection in the NoSQL Lab.' : code === 500 ? 'Server error. Please retry.' : error.message });
-});
-module.exports = app;
-if (require.main === module) {
-  const port = Number(process.env.PORT) || 3000;
-  app.listen(port, () => console.log('WeatherLab running on http://localhost:' + port));
-}
+const express=require('express'),path=require('node:path'),crypto=require('node:crypto');
+const {connect}=require('./lib/p05-db'),V=require('./lib/p05-validation'),A=require('./lib/p05-auth'),S=require('./lib/p05-service');
+const app=express();app.disable('x-powered-by');app.use(express.json({limit:'32kb'}));app.use((_q,r,n)=>{r.set('X-Content-Type-Options','nosniff');r.set('Referrer-Policy','same-origin');n();});
+if(!process.env.VERCEL)app.use(express.static(path.join(__dirname,'public')));
+app.get('/',(_q,r)=>r.redirect(302,'/index.html'));
+const wrap=(fn)=>async(q,r,n)=>{try{r.set('Cache-Control','no-store');const {db,mode}=await connect();await fn(q,r,db,mode);}catch(e){n(e);}};
+const auth=(fn,admin=false)=>wrap(async(q,r,db,mode)=>fn(q,r,db,mode,await A.authenticate(db,q,admin)));
+const admin=fn=>auth(fn,true);
+const project={stationSecretHash:0};
+app.get('/api/health',async(_q,r)=>{try{const {db,mode}=await connect();await db.command({ping:1});r.set('Cache-Control','no-store').json({service:'P05 Adamaoua Weather',mongo:'connected',database:'meteo_adamaoua',measurementMode:mode});}catch{r.status(503).json({service:'P05 Adamaoua Weather',mongo:'unavailable'});}});
+app.post('/api/auth/login',wrap(async(q,r,db)=>r.json(await A.login(db,q.body||{},q.ip||'unknown'))));
+app.get('/api/auth/me',auth(async(q,r,db,mode,user)=>r.json({user:A.publicUser(user)})));
+app.post('/api/auth/logout',auth(async(q,r,db)=>{await db.collection('sessions').deleteOne({_id:A.hashToken(q.headers.authorization.slice(7))});r.json({ok:true});}));
+app.get('/api/stations',auth(async(q,r,db)=>{const items=await db.collection('stations').find(q.query.status==='active'?{status:'active'}:{},{projection:project}).sort({_id:1}).limit(1000).toArray();const latest=await db.collection('measurements').aggregate([{$sort:{dateMeasured:-1}},{$group:{_id:'$metadata.stationId',latest:{$first:'$$ROOT'}}},{$limit:1000}],{maxTimeMS:8000}).toArray();const byId=new Map(latest.map(x=>[x._id,x.latest]));r.json({items:items.map(s=>({...s,latest:byId.get(s._id)||null}))});}));
+app.get('/api/stations/near',auth(async(q,r,db)=>{const lon=Number(q.query.lon),lat=Number(q.query.lat),km=Number(q.query.km||50);if(!q.query.lon||!q.query.lat||!Number.isFinite(lon)||!Number.isFinite(lat)||Math.abs(lon)>180||Math.abs(lat)>90||!Number.isFinite(km)||km<1||km>500)throw V.fail(400,'Coordonnées ou rayon invalides.');r.json({items:await db.collection('stations').find({coordinates:{$near:{$geometry:{type:'Point',coordinates:[lon,lat]},$maxDistance:km*1000}}},{projection:project}).limit(50).toArray()});}));
+app.post('/api/stations',admin(async(q,r,db)=>{const s=V.station(q.body),secret=A.token();await db.collection('stations').insertOne({...s,stationSecretHash:A.hashToken(secret),createdAt:new Date(),updatedAt:new Date()});r.status(201).json({station:s,stationToken:secret});}));
+app.get('/api/stations/:id',auth(async(q,r,db)=>{const s=await db.collection('stations').findOne({_id:q.params.id},{projection:project});if(!s)throw V.fail(404,'Station introuvable.');r.json({station:s,latest:await db.collection('measurements').findOne({'metadata.stationId':s._id},{sort:{dateMeasured:-1}})});}));
+app.patch('/api/stations/:id',admin(async(q,r,db)=>{const old=await db.collection('stations').findOne({_id:q.params.id});if(!old)throw V.fail(404,'Station introuvable.');const s=V.station({...old,installationDate:old.installationDate.toISOString(),...q.body,_id:old._id});delete s._id;await db.collection('stations').updateOne({_id:old._id},{$set:{...s,updatedAt:new Date()}});r.json({ok:true});}));
+app.post('/api/stations/:id/rotate-token',admin(async(q,r,db)=>{const secret=A.token();const result=await db.collection('stations').updateOne({_id:q.params.id},{$set:{stationSecretHash:A.hashToken(secret),updatedAt:new Date()}});if(!result.matchedCount)throw V.fail(404,'Station introuvable.');r.json({stationToken:secret});}));
+app.post('/api/measurements',wrap(async(q,r,db,mode)=>{const m=V.measurement(q.body);const secret=q.get('x-station-token');if(secret){if(!/^[a-f0-9]{64}$/.test(secret)||!await db.collection('stations').findOne({_id:m.metadata.stationId,status:'active',stationSecretHash:A.hashToken(secret)}))throw V.fail(401,'Station non authentifiée.');if(m.source==='manual')throw V.fail(403,'Source manuelle réservée à un administrateur.');}else{await A.authenticate(db,q,true);if(m.source==='sensor')throw V.fail(400,'Les capteurs utilisent leurs propres identifiants.');}const result=await S.ingest(db,mode,m);r.status(result.duplicate?200:201).json(result);}));
+app.get('/api/measurements/stats',auth(async(q,r,db)=>{const match=V.filter(q.query);r.json({items:await S.stats(db,match),from:match.dateMeasured.$gte,to:match.dateMeasured.$lt});}));
+app.get('/api/measurements',auth(async(q,r,db)=>{const match=V.filter(q.query),page=Math.max(1,Math.min(1000,parseInt(q.query.page)||1)),limit=Math.max(1,Math.min(100,parseInt(q.query.limit)||50));const rows=await db.collection('measurements').find(match).sort({dateMeasured:-1,_id:1}).skip((page-1)*limit).limit(limit+1).maxTimeMS(8000).toArray();r.json({items:rows.slice(0,limit),page,hasMore:rows.length>limit,from:match.dateMeasured.$gte,to:match.dateMeasured.$lt});}));
+app.get('/api/alerts',auth(async(q,r,db)=>r.json({items:await db.collection('alerts').find(q.query.status==='active'?{status:'active'}:{}).sort({createdAt:-1}).limit(200).toArray()})));
+app.patch('/api/alerts/:id',admin(async(q,r,db)=>{if(q.body.status!=='resolved')throw V.fail(400,'Seule la clôture est autorisée.');const a=await db.collection('alerts').updateOne({_id:q.params.id,status:'active'},{$set:{status:'resolved',resolvedAt:new Date()}});if(!a.matchedCount)throw V.fail(404,'Alerte active introuvable.');r.json({ok:true});}));
+app.post('/api/alerts/scan',admin(async(q,r,db)=>r.json(await S.scanSilent(db))));
+app.get('/api/settings/thresholds',auth(async(q,r,db)=>r.json({values:await S.getThresholds(db),notice:'Seuils de démonstration non officiels'})));
+app.patch('/api/settings/thresholds',admin(async(q,r,db,mode,user)=>{const values=V.thresholds(q.body);await db.collection('settings').updateOne({_id:'thresholds'},{$set:{values,updatedAt:new Date(),updatedBy:user._id}},{upsert:true});r.json({values});}));
+app.get('/api/users',admin(async(q,r,db)=>r.json({items:(await db.collection('users').find({},{projection:{passwordHash:0}}).limit(500).toArray()).map(A.publicUser)})));
+app.post('/api/users',admin(async(q,r,db)=>{const name=V.text(q.body.name),email=V.text(q.body.email,254).toLowerCase(),role=q.body.role;if(!name||!/^\S+@\S+\.\S+$/.test(email)||!['administrator','observer'].includes(role))throw V.fail(400,'Compte invalide.');const u={_id:crypto.randomUUID(),name,email,role,active:true,passwordHash:await A.hashPassword(q.body.password),createdAt:new Date()};await db.collection('users').insertOne(u);r.status(201).json({user:A.publicUser(u)});}));
+app.patch('/api/users/:id',admin(async(q,r,db,mode,user)=>{if(q.params.id===user._id)throw V.fail(400,'Impossible de modifier son propre rôle ou statut.');const old=await db.collection('users').findOne({_id:q.params.id});if(!old)throw V.fail(404,'Compte introuvable.');const {role=old.role,active=old.active}=q.body;if(!['administrator','observer'].includes(role)||typeof active!=='boolean')throw V.fail(400,'Compte invalide.');await db.collection('users').updateOne({_id:old._id},{$set:{role,active}});await db.collection('sessions').deleteMany({userId:old._id});r.json({ok:true});}));
+app.use('/api',(_q,r)=>r.status(404).json({error:'Route inconnue.'}));app.use((e,q,r,n)=>{const status=e.status|| (e.code===11000?409:/Mongo|server selection|ECONNREFUSED/i.test(e.message)?503:500);if(status>=500)console.error('P05 API:',e.name,e.code||'');r.status(status).json({error:status>=500?'Service temporairement indisponible. Vérifiez MongoDB.':e.code===11000?'Cet identifiant existe déjà.':e.message});});
+module.exports=app;if(require.main===module)app.listen(Number(process.env.PORT)||3000,()=>console.log('P05 Weather running'));
