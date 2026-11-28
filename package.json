@@ -15,7 +15,8 @@
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f",
     "init": "node scripts/p05-init.js",
-    "build": "esbuild frontend/p05.js --bundle --minify --outfile=public/p05.js --loader:.png=file --loader:.svg=file --asset-names=p05-assets/[name]-[hash]"
+    "build": "esbuild frontend/p05.js --bundle --minify --outfile=public/p05.js --loader:.png=file --loader:.svg=file --asset-names=p05-assets/[name]-[hash]",
+    "test:integration": "node --test tests/p05-integration.test.js"
   },
   "dependencies": {
     "cassandra-driver": "^4.8.0",
