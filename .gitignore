@@ -6,3 +6,7 @@ node_modules/
 .DS_Store
 npm-debug.log*
 coverage/
+
+/public/p05.js
+/public/p05.css
+/public/p05-assets/
