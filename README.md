@@ -43,3 +43,5 @@ P05_TEST_INTEGRATION=1 npm run test:integration : test avec MongoDB réel et bas
 P05_TEST_INTEGRATION=1 npm run benchmark : volumes de 100, 1 000 et 10 000 observations dans une base jetable; mesures réelles de durée, aucun chiffre préfabriqué.
 
 Voir docs/P05-IMPLEMENTATION.md pour les limitations, règles et traçabilité. Aucun seuil officiel, aucune station physique vérifiée, aucune politique de sauvegarde/retention validée. Les alertes de silence sont déclenchées par un administrateur; une planification serveur est à configurer si nécessaire.
+
+Deployment 2.0.1: explicit static output public, catch-all Node API, build asset validation. /api/version confirms backend version independently of MongoDB. /meteo.html redirects to P05.

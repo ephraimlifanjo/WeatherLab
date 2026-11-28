@@ -5,6 +5,7 @@ const {connect}=require('./lib/p05-db'),V=require('./lib/p05-validation'),A=requ
 const app=express();app.disable('x-powered-by');app.use(express.json({limit:'32kb'}));app.use((_q,r,n)=>{r.set('X-Content-Type-Options','nosniff');r.set('Referrer-Policy','same-origin');n();});
 if(!process.env.VERCEL)app.use(express.static(path.join(__dirname,'public')));
 app.get('/',(_q,r)=>r.redirect(302,'/index.html'));
+app.get('/api/version',(_q,r)=>r.set('Cache-Control','no-store').json({service:'P05 Adamaoua Weather',version:'2.0.1',commit:process.env.VERCEL_GIT_COMMIT_SHA||null}));
 const wrap=(fn)=>async(q,r,n)=>{try{r.set('Cache-Control','no-store');const {db,mode}=await connect();await fn(q,r,db,mode);}catch(e){n(e);}};
 const auth=(fn,admin=false)=>wrap(async(q,r,db,mode)=>fn(q,r,db,mode,await A.authenticate(db,q,admin)));
 const admin=fn=>auth(fn,true);
