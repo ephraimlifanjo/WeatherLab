@@ -15,7 +15,7 @@ permissions:
 jobs:
   distributed:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Isolated local configuration
@@ -36,11 +36,22 @@ jobs:
       - name: Capture before and after redistribution
         run: bash scripts/p05-cluster-demo.sh
       - name: Full volume (optional)
-        if: inputs.full_volume
+        if: github.event_name == 'push' || inputs.full_volume
         run: |
           end=$(date -u -d "$(date -u +%Y-%m-%d) 00:00:00" +%Y-%m-%dT%H:%M:%SZ)
           docker compose -f docker-compose.p05.yml exec -T app npm run seed:volume -- --confirm-simulated --days=90 --end="$end" | tee evidence/seed.txt
           docker compose -f docker-compose.p05.yml exec -T app npm run verify:volume -- --days=90 --end="$end" | tee evidence/volume.txt
+      - name: Verify periodic five-minute simulator
+        run: |
+          docker compose -f docker-compose.p05.yml --profile simulate up -d --build simulator
+          for i in $(seq 1 42); do
+            docker compose -f docker-compose.p05.yml logs --no-color simulator > evidence/simulator.txt
+            if [ "$(grep -c '"inserted":150' evidence/simulator.txt || true)" -ge 2 ]; then break; fi
+            sleep 10
+          done
+          cat evidence/simulator.txt
+          test "$(grep -c '"inserted":150' evidence/simulator.txt || true)" -ge 2
+          docker compose -f docker-compose.p05.yml --profile simulate stop simulator
       - name: Upload real evidence
         if: always()
         uses: actions/upload-artifact@v4
