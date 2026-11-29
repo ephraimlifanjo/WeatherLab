@@ -20,7 +20,8 @@
     "benchmark": "node scripts/p05-seed-volume.js --days=1 --confirm-simulated",
     "postinstall": "npm run build",
     "seed:volume": "node scripts/p05-seed-volume.js",
-    "simulate": "node scripts/p05-simulator.js"
+    "simulate": "node scripts/p05-simulator.js",
+    "verify:volume": "node scripts/p05-verify-volume.js"
   },
   "dependencies": {
     "cassandra-driver": "^4.8.0",
