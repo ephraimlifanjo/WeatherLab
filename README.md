@@ -1,47 +1,37 @@
-# P05 – Adamaoua Weather
+# P05 – Météo Adamaoua | Cassandra + MongoDB
 
-Application de supervision météorologique pour le réseau de stations de l'Adamaoua, conformément au cahier des charges P05. React, Chart.js, Leaflet, Node.js/Express et MongoDB. Les stations et mesures de démonstration ne sont pas des observations physiques.
+Projet TP-BDNS, IUT Litech 2026–2027, groupe 5. Exigences finales de l'enseignant : 150 stations, mesures toutes les 5 minutes, 3 mois, Q1–Q5, cluster à trois nœuds puis quatre, hachage cohérent, quorum et LWW. Les données sont simulées, pas des observations physiques.
 
-## Démarrage local
-
-Node.js 20+, Docker et MongoDB 7 (ou MongoDB Atlas compatible Time Series).
-
-1. Copier .env.example vers .env.
-2. Définir P05_ADMIN_EMAIL et P05_ADMIN_PASSWORD (12 caractères minimum).
-3. Exécuter les commandes suivantes :
-
-```bash
-npm install
-docker compose up -d mongo
-docker compose ps
-npm run init -- --demo
-npm start
+## Démarrage local (Windows Docker Desktop / Linux)
+Node 20+ dans le conteneur. Copier .env.example vers .env et renseigner P05_ADMIN_EMAIL et P05_ADMIN_PASSWORD (12 caractères min.). Ne jamais publier .env.
+```sh
+docker compose -f docker-compose.p05.yml up -d --build --wait mongo cassandra1 cassandra2 cassandra3 app
+docker compose -f docker-compose.p05.yml exec app npm run init -- --demo
+docker compose -f docker-compose.p05.yml exec app npm run seed:volume -- --confirm-simulated --days=1
 ```
+Ouvrir http://localhost:3000. Pour des mesures périodiques en temps réel :
+```sh
+docker compose -f docker-compose.p05.yml --profile simulate up -d simulator
+```
+Le simulateur produit une mesure par station active simulée à chaque créneau de cinq minutes et effectue les contrôles périodiques de silence/sécheresse. Les intervalles manqués ne sont pas inventés. Le générateur historique et le simulateur sont à séquencer pour éviter les écritures concurrentes.
 
-Attendre que MongoDB soit healthy avant init. Ouvrir http://localhost:3000. Sans --demo, init ne crée que le compte administrateur et les structures. Le mot de passe d'initialisation ne modifie pas un compte existant; le supprimer de l'environnement après l'opération.
+## Volume demandé
+Utiliser un même horodatage de fin UTC, aligné sur cinq minutes, passé et fixe. Exemple à adapter à la date de démo :
+```sh
+docker compose -f docker-compose.p05.yml exec app npm run seed:volume -- --confirm-simulated --days=90 --end=2026-11-29T00:00:00Z
+docker compose -f docker-compose.p05.yml exec app npm run verify:volume -- --days=90 --end=2026-11-29T00:00:00Z
+```
+Attendu : 3 888 000 lignes uniques (150 × 90 × 288), hors autres périodes. Le second script compte les lignes Cassandra réelles dans l'intervalle. Ne pas présenter l'attendu comme un résultat mesuré.
 
-## MongoDB Atlas et Vercel
+## Soutenance
+1. Tableau de bord : sélectionner station et mois. Onglet Labo P05 : Q1–Q5, moyennes glissantes, alertes par département, topologie, USING TIMESTAMP.
+2. Tests : npm test ; test réel sur lab isolé : docker compose -f docker-compose.p05.yml exec -e P05_DISTRIBUTED_TEST=1 app npm run test:integration (avant les écritures historiques, trois nœuds).
+3. Depuis Bash/Git Bash, avec les trois nœuds opérationnels : bash scripts/p05-quorum-demo.sh. Ce test arrête temporairement deux nœuds du **lab local**, puis les redémarre. Attendre trois UN avant l'étape suivante.
+4. bash scripts/p05-cluster-demo.sh. Observe et capture nodetool status et ring avant/après ajout du quatrième. RF reste 3. Preuves dans evidence/.
+5. LWW : lancer l'expérience dans Labo P05 ; utiliser les valeurs et timestamps retournés par la vraie base.
+6. Workflow GitHub manuel « P05 distributed lab (real Cassandra) » pour lancer les tests réels et récupérer les preuves, volume complet optionnel. Aucun résultat non exécuté n'est annoncé.
 
-Créer un cluster MongoDB, un utilisateur de base de données et configurer les accès réseau autorisés. Placer MONGODB_URI dans .env sur le poste de confiance et dans les variables d'environnement serveur du projet Vercel. Utiliser le même URI pour npm run init -- --demo. Ne jamais versionner les secrets. Configurer la base meteo_adamaoua et vérifier le mode Time Series. Vercel doit construire les assets via npm run build. Après redéploiement vérifier /api/health, puis la connexion et les opérations depuis le navigateur. Aucune connexion cloud n'est présumée.
+## Déploiement public
+MongoDB Atlas : projet WeatherLab P05, base meteo_adamaoua, 150 profils de démonstration. Cassandra doit être accessible par un endpoint réel sécurisé depuis le serveur (Vercel ne peut pas héberger un cluster Cassandra persistant). Configurer MONGODB_URI, CASSANDRA_CONTACT_POINTS, CASSANDRA_DATACENTER, CASSANDRA_KEYSPACE, auth/TLS si nécessaire, ou Secure Connect Bundle; initialiser le schéma via CASSANDRA_INIT_SCHEMA=true uniquement pour un environnement où la création est autorisée. Vérifier /api/health pour les DEUX bases. Pour une preuve physique de trois puis quatre nœuds, utiliser Docker ou de vraies VM plutôt qu'un service géré masquant la topologie. Le worker périodique doit fonctionner sur une machine persistante. Un déploiement frontend réussi ne prouve pas une connexion DB.
 
-## Écrans et acteurs
-
-- Tableau de bord : stations, dernières observations, alertes.
-- Stations : création, modification, désactivation, jeton, saisie et simulation.
-- Historique : période, station, source, paramètre, tableaux et agrégations.
-- Carte : Leaflet, GeoJSON, recherche de proximité 2dsphere.
-- Alertes : seuils de démonstration, résolution et contrôle des stations silencieuses.
-- Comptes : rôles administrateur/observateur et activation.
-- Station externe : POST /api/measurements avec x-station-token et les six paramètres, unités, horodatage ISO et source. Pas de droits administratifs.
-
-MongoDB est la seule base active du projet P05. Les anciens fichiers Cassandra et Open-Meteo sont conservés pour historique, sans rôle dans le nouveau serveur.
-
-## Tests
-
-npm test : tests unitaires, intégration ignorée par défaut.
-P05_TEST_INTEGRATION=1 npm run test:integration : test avec MongoDB réel et base jetable isolée. Fournir MONGODB_URI d'une instance de test permettant de créer/supprimer la base temporaire. Ne jamais utiliser des identifiants de production pour cet exercice.
-P05_TEST_INTEGRATION=1 npm run benchmark : volumes de 100, 1 000 et 10 000 observations dans une base jetable; mesures réelles de durée, aucun chiffre préfabriqué.
-
-Voir docs/P05-IMPLEMENTATION.md pour les limitations, règles et traçabilité. Aucun seuil officiel, aucune station physique vérifiée, aucune politique de sauvegarde/retention validée. Les alertes de silence sont déclenchées par un administrateur; une planification serveur est à configurer si nécessaire.
-
-Deployment 2.0.1: explicit static output public, catch-all Node API, build asset validation. /api/version confirms backend version independently of MongoDB. /meteo.html redirects to P05.
+Détails : docs/P05-IMPLEMENTATION.md. Le code précédent MongoDB-only est remplacé par le modèle polyglotte. 

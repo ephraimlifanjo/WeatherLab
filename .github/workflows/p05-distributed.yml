@@ -1,0 +1,49 @@
+name: P05 distributed lab (real Cassandra)
+on:
+  workflow_dispatch:
+    inputs:
+      full_volume:
+        description: "Load and verify 3,888,000 synthetic observations"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  distributed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Isolated local configuration
+        run: |
+          cp .env.example .env
+          echo 'P05_ADMIN_EMAIL=admin@p05.test' >> .env
+          echo 'P05_ADMIN_PASSWORD=CI-ephemeral-demo-2026!' >> .env
+      - name: Boot MongoDB and three Cassandra nodes
+        run: docker compose -f docker-compose.p05.yml up -d --build --wait mongo cassandra1 cassandra2 cassandra3 app
+      - name: Initialize
+        run: docker compose -f docker-compose.p05.yml exec -T app npm run init -- --demo
+      - name: Real integration tests
+        run: docker compose -f docker-compose.p05.yml exec -T -e P05_DISTRIBUTED_TEST=1 app npm run test:integration
+      - name: Quorum availability experiment
+        run: bash scripts/p05-quorum-demo.sh
+      - name: Recover three nodes
+        run: docker compose -f docker-compose.p05.yml up -d --wait cassandra1 cassandra2 cassandra3
+      - name: Capture before and after redistribution
+        run: bash scripts/p05-cluster-demo.sh
+      - name: Full volume (optional)
+        if: inputs.full_volume
+        run: |
+          end=$(date -u -d "$(date -u +%Y-%m-%d) 00:00:00" +%Y-%m-%dT%H:%M:%SZ)
+          docker compose -f docker-compose.p05.yml exec -T app npm run seed:volume -- --confirm-simulated --days=90 --end="$end" | tee evidence/seed.txt
+          docker compose -f docker-compose.p05.yml exec -T app npm run verify:volume -- --days=90 --end="$end" | tee evidence/volume.txt
+      - name: Upload real evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p05-cassandra-evidence
+          path: evidence/
+          if-no-files-found: ignore
+      - name: Cleanup isolated containers
+        if: always()
+        run: docker compose -f docker-compose.p05.yml --profile scale --profile simulate down -v
