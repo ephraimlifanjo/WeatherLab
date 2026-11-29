@@ -1,5 +1,9 @@
 name: P05 distributed lab (real Cassandra)
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/p05-distributed.yml'
   workflow_dispatch:
     inputs:
       full_volume:
