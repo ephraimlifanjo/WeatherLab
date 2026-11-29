@@ -111,10 +111,29 @@ services:
       CASSANDRA_CONTACT_POINTS: cassandra1,cassandra2,cassandra3
       CASSANDRA_DATACENTER: datacenter1
       CASSANDRA_KEYSPACE: p05_weather
+      CASSANDRA_INIT_SCHEMA: 'true'
+      MONGODB_URI: ${P05_DOCKER_MONGODB_URI:-mongodb://mongo:27017}
     ports: ["127.0.0.1:3000:3000"]
     depends_on:
+      mongo:
+        condition: service_healthy
       cassandra3:
         condition: service_healthy
+  simulator:
+    build: .
+    profiles: ['simulate']
+    env_file: .env
+    environment:
+      CASSANDRA_CONTACT_POINTS: cassandra1,cassandra2,cassandra3
+      CASSANDRA_DATACENTER: datacenter1
+      CASSANDRA_KEYSPACE: p05_weather
+      CASSANDRA_INIT_SCHEMA: 'true'
+      MONGODB_URI: ${P05_DOCKER_MONGODB_URI:-mongodb://mongo:27017}
+    command: ['node','scripts/p05-simulator.js']
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_started
 volumes:
   p05_mongo:
   p05_cassandra1:

@@ -1,8 +1,8 @@
 {
   "name": "weatherlab",
-  "version": "2.0.1",
+  "version": "3.0.0",
   "private": true,
-  "description": "P05 Adamaoua Weather station network",
+  "description": "P05 distributed weather stations: Cassandra + MongoDB",
   "main": "server.js",
   "engines": {
     "node": ">=20"
@@ -11,14 +11,16 @@
     "start": "npm run build && node server.js",
     "dev": "npm run build && node --watch server.js",
     "test": "node --test tests/*.test.js",
-    "db:up": "docker compose up -d",
-    "db:down": "docker compose down",
-    "db:logs": "docker compose logs -f",
+    "db:up": "docker compose -f docker-compose.p05.yml up -d mongo cassandra1 cassandra2 cassandra3 app",
+    "db:down": "docker compose -f docker-compose.p05.yml --profile scale --profile simulate down",
+    "db:logs": "docker compose -f docker-compose.p05.yml logs -f",
     "init": "node scripts/p05-init.js",
     "build": "node scripts/p05-build.js",
-    "test:integration": "node --test tests/p05-integration.test.js",
-    "benchmark": "node scripts/p05-benchmark.js",
-    "postinstall": "npm run build"
+    "test:integration": "node --test tests/p05-distributed-integration.test.js",
+    "benchmark": "node scripts/p05-seed-volume.js --days=1 --confirm-simulated",
+    "postinstall": "npm run build",
+    "seed:volume": "node scripts/p05-seed-volume.js",
+    "simulate": "node scripts/p05-simulator.js"
   },
   "dependencies": {
     "cassandra-driver": "^4.8.0",
