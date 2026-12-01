@@ -1,0 +1,38 @@
+name: WeatherLab public demo smoke test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/p05-public-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check deployed demo, login and persistent data
+        shell: bash
+        run: |
+          node <<'NODE'
+          const base='https://weatherlab-theta.vercel.app';
+          const assert=require('node:assert/strict');
+          const pause=ms=>new Promise(r=>setTimeout(r,ms));
+          async function api(route,body,token){
+            const [path,query]=route.split('?');
+            const params=new URLSearchParams(query||'');params.set('__p05route',path);
+            const r=await fetch(base+'/api/handler?'+params,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
+            const d=await r.json();if(!r.ok)throw Error(path+': HTTP '+r.status+' '+(d.error||''));return d;
+          }
+          (async()=>{
+            let health;for(let i=0;i<20;i++){try{health=await api('health');if(health.measurementMode==='mongodb')break;}catch{}await pause(5000);}
+            assert.equal(health?.mongo,'connected');assert.equal(health.measurementMode,'mongodb');
+            const login=await api('auth/login',{email:'demo@weatherlab.test',password:'WeatherLabDemo2026!'});assert.equal(login.user.role,'observer');
+            const token=login.token;assert(token);const stations=await api('stations',null,token);assert(stations.items.length>=150);assert(stations.items.some(s=>s.latest?.source==='simulated'));
+            const today=new Date().toISOString().slice(0,10);
+            const q1=await api('p05/q1?'+new URLSearchParams({stationId:'STA001',day:today,source:'simulated'}),null,token);assert(q1.items.length>0);
+            const q3=await api('p05/q3?'+new URLSearchParams({stationId:'STA001',month:today.slice(0,7),source:'simulated'}),null,token);assert(q3.items.length>0);
+            for(const path of ['auth/me','alerts','p05/q2?department=Vina','p05/q4','p05/q5','p05/topology','p05/alerts-by-department'])await api(path,null,token);
+            await api('auth/logout',{},token);console.log('PASS: login, MongoDB stations, stored simulated measurements, history, statistics, alerts and lab queries.');
+          })().catch(e=>{console.error(e.message);process.exitCode=1;});
+          NODE
