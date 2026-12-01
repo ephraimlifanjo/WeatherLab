@@ -16,7 +16,7 @@ app.get('/api/auth/me',auth(async(q,r,db,mode,user)=>r.json({user:A.publicUser(u
 app.post('/api/auth/password',admin(async(q,r,db,mode,user)=>{const b=q.body||{};if(!await A.verifyPassword(b.currentPassword,user.passwordHash))throw V.fail(400,'Mot de passe actuel incorrect.');const passwordHash=await A.hashPassword(b.newPassword);await db.collection('users').updateOne({_id:user._id},{$set:{passwordHash}});await db.collection('sessions').deleteMany({userId:user._id,_id:{$ne:A.hashToken(q.headers.authorization.slice(7))}});r.json({ok:true});}));
 app.post('/api/auth/logout',auth(async(q,r,db)=>{await db.collection('sessions').deleteOne({_id:A.hashToken(q.headers.authorization.slice(7))});r.json({ok:true});}));
 const W=require('./lib/p05-weather-api');
-app.get('/api/weather/network',auth(async(q,r,db)=>r.json(await W.network(db))));
+app.get('/api/weather/network',wrap(async(q,r,db)=>r.json(await W.network(db))));
 app.get('/api/weather/station/:id',auth(async(q,r,db)=>r.json(await W.detail(db,q.params.id))));
 app.get('/api/weather/archive/:id',auth(async(q,r,db)=>r.json(await W.history(db,q.params.id))));
 app.get('/api/stations',auth(async(q,r,db)=>{const filter=q.query.status==='active'?{status:'active'}:{};if(q.query.department)filter.department=V.text(q.query.department,60);try{r.json({items:await S.stationLatest(db,filter),measurementsAvailable:true,measurementMode:C.mode()});}catch(e){if(e.status!==503)throw e;const items=await db.collection('stations').find(filter,{projection:project}).sort({_id:1}).limit(1000).toArray();r.json({items:items.map(st=>({...st,latest:null})),measurementsAvailable:false});}}));
