@@ -19,7 +19,12 @@ const utc=s=>new Date(s+':00+01:00').toISOString();
 let token='';try{token=sessionStorage.getItem('p05-token')||'';}catch{}
 function setToken(v){token=v;try{if(v)sessionStorage.setItem('p05-token',v);else sessionStorage.removeItem('p05-token');}catch{}}
 async function api(url,body,method=body?'POST':'GET'){
- const r=await fetch('/api/'+url,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(20000)});
+ const options={method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})};
+ const [route,...query]=url.split('?');const params=new URLSearchParams(query.join('?'));params.set('__p05route',route);
+ const direct='/api/handler?'+params.toString();
+ const isVercel=location.hostname.endsWith('.vercel.app');
+ let r=await fetch(isVercel?direct:'/api/'+url,{...options,signal:AbortSignal.timeout(20000)});
+ if(!isVercel&&r.status===404&&!(r.headers.get('content-type')||'').includes('application/json'))r=await fetch(direct,{...options,signal:AbortSignal.timeout(20000)});
  let data;try{data=await r.json();}catch{const e=Error(bi('Erreur de communication avec le serveur (HTTP '+r.status+').','Server communication error (HTTP '+r.status+').'));e.status=r.status;throw e;}
  if(!r.ok){const e=Error(tr(data.error||'Service indisponible.'));e.status=r.status;throw e;}return data;
 }
