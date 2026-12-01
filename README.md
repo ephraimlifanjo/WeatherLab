@@ -38,3 +38,6 @@ Détails : docs/P05-IMPLEMENTATION.md. Le code précédent MongoDB-only est remp
 
 ## Livrables
 Les documents PDF et PowerPoint sont générés par `npm run build:livrables` dans `public/livrables/`, à partir du générateur reproductible `scripts/p05-deliverables.js`. La page `/livrables.html` permet leur téléchargement sans authentification ni connexion aux bases. Preuves du premier laboratoire réel : https://github.com/ephraimlifanjo/WeatherLab/actions/runs/46229697641. Le workflow intégral de volume a été lancé séparément.
+
+### Démonstration web sur Vercel
+En l’absence de configuration Cassandra distante, le serveur web utilise MongoDB Atlas pour les mesures dans la collection `demo_measurements`. Il initialise les dernières mesures des 150 stations simulées et jusqu’à sept jours d’historique à pas de cinq minutes à la première consultation d’une station. Ces observations sont explicitement simulées. Les requêtes et l'expérience de résolution par horodatage utilisent alors MongoDB, et `/api/health` indique `measurementMode: mongodb` et Cassandra indisponible. Cette démonstration ne constitue ni un test Cassandra ni une preuve du volume de trois mois. Les expériences Cassandra authentiques restent disponibles avec Docker et les scripts décrits ci-dessus.
