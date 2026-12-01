@@ -1,95 +1,232 @@
 'use strict';
-const fs=require('fs'),path=require('path'),PptxGenJS=require('pptxgenjs');
+const fs=require('fs'),path=require('path'),PptxGenJS=require('pptxgenjs'),JSZip=require('jszip');
 const out=process.argv[2]||path.join(__dirname,'../public/livrables');fs.mkdirSync(out,{recursive:true});
+const authors='AHMADOU DJEÏNABOU et LIFANJO SEWA EPHRAIM';
 const title='P05 - Météo Adamaoua';
-const authors='AHMADOU DJEÏNABOU  |  LIFANJO SEWA EPHRAIM';
 const pages=[
-['Introduction et problématique',[
-['Contexte','Un projet agricole prévoit 150 stations météorologiques connectées dans la région de l’Adamaoua. Le système collecte la température, l’humidité, la pluie et le vent toutes les cinq minutes pour aider les producteurs à apprécier les conditions de semis. Les données du prototype sont synthétiques et ne constituent ni des observations physiques ni des recommandations agronomiques validées.'],
-['Problématique','Comment stocker plusieurs millions de mesures, accéder rapidement à une station et à une période, et assurer la disponibilité et la cohérence des données malgré la répartition des nœuds ?'],
-['Objectifs','Mettre en œuvre une architecture polyglotte : Cassandra pour les observations horodatées et MongoDB pour les fiches de stations et les alertes. Fournir les cinq requêtes minimales, un tableau de bord, et démontrer la distribution, le quorum et le dernier écrivain gagnant (LWW).'],
-['Périmètre','Les consignes finales du sujet TP-BDNS priment sur le document de conception initial, qui privilégiait MongoDB seul. Les rôles, la validation, l’API REST, la cartographie et la consultation de l’historique sont conservés. La comparaison MongoDB Time Series reste une extension.'],
-['Plan','1. Architecture ; 2. Modèles de données ; 3. Requêtes et analytique ; 4. Distribution et cohérence ; 5. Concurrence LWW ; 6. Simulation et volume ; 7. Tests, résultats et limites ; 8. Déploiement et conclusion.']]],
-['Architecture fonctionnelle et technique',[
-['Chaîne de traitement','Station ou simulateur -> API Express -> validation et authentification -> écriture Cassandra -> mise à jour du dernier relevé -> règles d’alerte et profils MongoDB -> API -> interface React. La pluie est mesurée en mm par intervalle, le vent en km/h, la température en °C et l’humidité en %.'],
-['Cassandra','Table principale partitionnée par (station_id, month), tri par measured_at décroissant. Table latest_by_station dénormalisée pour éviter le balayage de toutes les partitions lors de Q2 et Q5. Réplication NetworkTopologyStrategy, RF=3 dans datacenter1.'],
-['MongoDB','Base meteo_adamaoua : stations, alerts, users, sessions, settings, login_limits et measurement_receipts (héritage de la première version). Les documents décrivent les capteurs et la maintenance. Les index locality, coordinates (2dsphere), department/status et les index applicatifs accélèrent les lectures.'],
-['Interface et sécurité','React, Chart.js, Leaflet, Node.js/Express, pilotes Cassandra et MongoDB. Administration : gestion et clôture des alertes ; observateur : consultation ; station : jeton limité à son identifiant. Mots de passe hachés avec scrypt, sessions expirables, validation des entrées, HTTPS et secrets hors GitHub.'],
-['Limites transactionnelles','Les écritures Cassandra et MongoDB ne constituent pas une transaction distribuée atomique. Les écritures dérivées sont rejouables ; une interruption peut nécessiter une réconciliation. Les données sensibles ne sont pas exposées au navigateur.']]],
-['Modèle Cassandra et partitionnement',[
-['Clé et stockage','La partition associe une station à un mois UTC. Les mesures sont triées par horodatage décroissant dans la partition. Un mois de 30 jours contient 8 640 observations par station. Les requêtes qui traversent plusieurs mois sont découpées en lectures de partitions. Pas de ALLOW FILTERING.'],
-['CQL','CREATE KEYSPACE IF NOT EXISTS p05_weather\nWITH replication = {\'class\':\'NetworkTopologyStrategy\',\n                    \'datacenter1\':3};\nCREATE TABLE measurements_by_station_month (\n station_id text, month text, measured_at timestamp,\n temperature double, humidity double, rain_mm double,\n wind_kmh double, direction double, pressure double, source text,\n PRIMARY KEY ((station_id, month), measured_at)\n) WITH CLUSTERING ORDER BY (measured_at DESC);'],
-['Dernier relevé','latest_by_station a station_id comme clé primaire. Un INSERT USING TIMESTAMP fondé sur le temps de mesure protège les cellules les plus récentes contre un rejeu ancien. Les champs de capteurs facultatifs peuvent être nuls. Le driver utilise LOCAL_QUORUM.'],
-['Justification','Cassandra est conçue pour une charge d’écriture distribuée ; la modélisation part des requêtes. Dénormaliser le dernier relevé augmente les écritures et exige une stratégie de réparation, mais rend les recherches ciblées.']]],
-['Modèle MongoDB et règles d’alerte',[
-['Document station (exemple synthétique)','{ _id: "STA001", department: "Vina", locality: "Ngaoundéré",\n  region: "Adamaoua", samplingMinutes: 5, status: "active",\n  coordinates: { type: "Point", coordinates: [13.5833, 7.3167] },\n  sensors: [{type:"temperature",unit:"°C"}, ...],\n  maintenance: [{type:"installation",source:"simulated",date:...}],\n  locationQuality: "test", source: "simulated" }'],
-['Fiches et index','150 stations réparties sur cinq départements : Vina, Mbéré, Djérem, Mayo-Banyo et Faro-et-Déo, 30 chacune. Les capteurs de pression et de direction du vent sont facultatifs. Les coordonnées sont de test. Un index composé department/status et un index géospatial 2dsphere soutiennent la recherche.'],
-['Alertes','Les alertes MongoDB contiennent stationId, department, type, observedValue, threshold, unit, createdAt, source, severity et status. Les règles de démonstration : forte pluie > 10 mm par intervalle, sécheresse < 5 mm sur sept jours avec au moins 80 % de couverture, silence >= 60 minutes sans mesure. Ces seuils ne sont pas officiels.'],
-['Intégrité','L’index unique partiel stationId/type sur les alertes actives est créé au démarrage du backend. Il évite les alertes identiques simultanées ; un administrateur peut les clôturer. Les capteurs déclarés et les unités sont contrôlés avant écriture.']]],
-['Requêtes minimales Q1 à Q5',[
-['Q1 - Mesures d’une station sur une journée','GET /api/p05/q1?stationId=STA001&day=2026-11-28. SELECT * FROM measurements_by_station_month WHERE station_id=? AND month=? AND measured_at>=? AND measured_at<? ; bornes UTC, partition explicite. 288 mesures attendues pour une journée complète.'],
-['Q2 - Dernière mesure par département','GET /api/p05/q2?department=Vina. MongoDB fournit les identifiants des stations du département, Cassandra lit latest_by_station par station. Aucun parcours de l’historique complet.'],
-['Q3 - Cumul mensuel de pluie','GET /api/p05/q3?stationId=STA001&month=2026-11. Lecture des partitions pertinentes, somme des rain_mm par origine (simulated, sensor, manual), nombre de mesures et moyennes. Le résultat indique la période.'],
-['Q4 - Alertes ouvertes','GET /api/p05/q4. MongoDB : db.alerts.find({status:"active"}).sort({createdAt:-1}). Résultat plafonné à 1 000 entrées.'],
-['Q5 - Stations en panne','GET /api/p05/q5. Stations actives sans observation ou dont la dernière mesure Cassandra date d’au moins une heure. Une ancienne mesure rejouée ne doit pas rendre une station à nouveau fraîche.']]],
-['Analytique et tableau de bord',[
-['Cumuls et moyennes','Le tableau de bord affiche les stations, les pannes, les dernières observations, les cumuls mensuels et les moyennes par station. La pluie cumulée est la somme des intervalles observés. Une valeur manquante n’est jamais interprétée comme une mesure de pluie nulle. Les sources simulées et réelles restent distinctes.'],
-['Moyenne glissante 7 jours','Pour chaque jour J, lire les mesures entre J-6 et J inclus. Calculer la somme des températures divisée par le nombre de mesures disponibles ; afficher aussi ce nombre. Les jours sans mesure ne sont pas inventés. Endpoint /api/p05/rolling.'],
-['Agrégation MongoDB','db.alerts.aggregate([\n {$lookup:{from:"stations",localField:"stationId",\n  foreignField:"_id",as:"station"}},\n {$unwind:"$station"},\n {$group:{_id:{department:"$station.department",\n  status:"$status",source:"$source"},count:{$sum:1}}},\n {$sort:{"_id.department":1}}\n])'],
-['Interface','Labo P05 : commandes Q1-Q5, moyenne glissante, alertes par département, topologie Cassandra et LWW. Historique filtrable, graphiques, carte et gestion des fiches. L’interface affiche les erreurs de connexion plutôt que des données fictives de secours.']]],
-['Distribution, hachage cohérent et quorum',[
-['Partitionnement distribué','Le partitionneur Murmur3 transforme la clé composite (station_id, month) en jeton signé de 64 bits. Les nœuds possèdent des plages du cercle de jetons ; les vnodes répartissent la charge. NetworkTopologyStrategy place trois répliques dans le datacenter. Ajouter un nœud redistribue une partie des plages et rééquilibre la charge ; toutes les données ne sont pas remappées.'],
-['Expérience réelle prévue','Démarrer cassandra1, cassandra2, cassandra3 avec Docker Compose, vérifier trois lignes UN (Up/Normal), capturer nodetool status p05_weather et nodetool ring p05_weather. Ajouter cassandra4 via le profil scale ; vérifier quatre lignes UN et comparer ring-3.txt, ring-4.txt et ring-diff.txt. Résultat réel à 05h40-05h41 UTC : 3 puis 4 nœuds UN, 16 jetons par nœud (48 puis 64). Propriété effective avant : 100 % sur chacun des trois nœuds ; après : 74,7 %, 73,2 %, 74,7 %, 77,4 %. RF reste 3 ; la somme avoisine 300 % car les données sont répliquées.'],
-['Cohérence','N=3 répliques (RF), pas le nombre total de machines. LOCAL_QUORUM impose R=2 et W=2 ; R+W=4>3. Les ensembles de lecture et d’écriture se recoupent. Avec quatre nœuds RF reste 3. Un quorum n’est pas une garantie générale de linéarisation en présence de toutes les formes de concurrence.'],
-['Test de panne','Sur le laboratoire isolé : lire/écrire avec trois nœuds, arrêter un nœud puis réessayer au quorum, arrêter un second nœud puis vérifier le refus de lecture et d’écriture. Redémarrer les nœuds. Résultat observé : lecture/écriture 20 avec 3 nœuds, 21 après arrêt d’un nœud ; avec deux nœuds arrêtés, Cassandra refuse lecture et écriture (LOCAL_QUORUM : 2 répliques requises, 1 vivante).']]],
-['Concurrence et Last Write Wins',[
-['Principe','Cassandra résout les conflits par horodatage d’écriture au niveau des cellules. USING TIMESTAMP permet de fixer le timestamp en microsecondes. Le dernier message reçu ne gagne pas nécessairement : une écriture arrivant tard avec un timestamp plus ancien perd. Ne pas confondre measured_at (clé temporelle) avec le timestamp interne de la cellule.'],
-['Protocole CQL (ligne isolée)','CONSISTENCY LOCAL_QUORUM;\nUPDATE p05_weather.lww_demo USING TIMESTAMP 1000000\n SET value=31 WHERE id=\'demo\';\nUPDATE p05_weather.lww_demo USING TIMESTAMP 900000\n SET value=18 WHERE id=\'demo\';\nSELECT value, writetime(value) FROM p05_weather.lww_demo\n WHERE id=\'demo\';\nUPDATE p05_weather.lww_demo USING TIMESTAMP 1100000\n SET value=35 WHERE id=\'demo\';'],
-['Résultat réel (GitHub Actions, 29/11/2026)','Valeur 31 à writetime 1795930699461000 µs ; rejeu ancien de 18 : toujours 31 et même writetime ; écriture 35 à 1795930699462000 µs : valeur 35. passed=true. L’API POST /api/p05/lww utilise une clé aléatoire isolée et retourne les valeurs réelles.'],
-['Application','Dans latest_by_station, timestamp = millisecondes Unix de la mesure x 1000. Les rejeux anciens ne remplacent pas une mesure plus récente. L’API rejette les valeurs divergentes pour une même clé déjà observée ; cette vérification n’est pas une transaction de concurrence stricte.']]],
-['Simulation, volume et plan d’essais',[
-['Dimensionnement','12 mesures/heure x 24 = 288 mesures/jour/station. 150 x 288 x 90 = 3 888 000 observations attendues pour 90 jours (approximation explicite de trois mois). RF=3 signifie trois répliques des données, hors overhead et tables dérivées.'],
-['Génération','scripts/p05-seed-volume.js écrit par lots bornés de 256 et concurrence 32. Les mesures sont déterministes, marquées simulated et datées à cinq minutes. Le simulateur périodique scripts/p05-simulator.js émet un créneau par station active, sans inventer les créneaux manqués ; contrôle périodique des alertes.'],
-['Vérification','scripts/p05-verify-volume.js compte les lignes par station et partition entre les mêmes bornes. Le nombre attendu n’est validé que si 150 stations possèdent chacune 25 920 lignes sur 90 jours. Le débit et le temps total doivent être mesurés sur l’environnement de démonstration.'],
-['Comparaison Time Series MongoDB','Une collection Time Series peut regrouper les mesures par métadonnée stationId et dateMeasured et compresser les séries. Elle offre des agrégations efficaces, mais ne permet pas la même démonstration CQL, nodetool et LWW. Comparaison conceptuelle ; aucune performance comparative n’a été mesurée.']]],
-['Résultats disponibles et mise en service',[
-['Observations vérifiées au 29/11/2026','MongoDB Atlas : cluster WeatherLab opérationnel ; 150 fiches synthétiques réellement comptées, 30 par département. Test unitaire GitHub Actions : succès sur le commit bd6e37f. Le test distribué sur le commit 53dd3c5 a réussi : intégration réelle, quorum, LWW et passage de trois à quatre nœuds. Preuves : GitHub Actions, exécution 46229697641, job 141242528874, artefact 15297608130.'],
-['État des connexions','Le déploiement Vercel est publié mais /api/health a répondu HTTP 503 : MongoDB et Cassandra indisponibles depuis le serveur public. Cela ne signifie pas qu’Atlas est arrêté. L’URI MongoDB et l’endpoint Cassandra sécurisé restent à configurer côté serveur. Le laboratoire local Docker permet la topologie réelle sans serveur public.'],
-['Critères d’acceptation','Q1-Q5 : résultats conformes ; 150 fiches ; 3 888 000 lignes effectivement comptées ; 3 puis 4 nœuds UN ; quorum avec un nœud indisponible, échec avec deux ; LWW 31 -> 31 -> 35 ; simulation effective à cinq minutes. Ne déclarer un critère acquis qu’après test.'],
-['Reproductibilité','docker compose -f docker-compose.p05.yml up -d --build --wait mongo cassandra1 cassandra2 cassandra3 app\nConfigurer .env (secrets privés), puis npm run init -- --demo dans app. Lancer seed:volume et verify:volume avec les mêmes --days=90 et --end=ISO. Lancer les scripts de quorum et cluster en Bash, puis le profil simulate. Voir README.md.'],
-['Conclusion','Le prototype répond au modèle polyglotte demandé et fournit les mécanismes de démonstration. La redistribution des jetons, le quorum et LWW ont été confirmés dans le laboratoire isolé. Le volume complet et le simulateur périodique sont en cours de vérification séparée ; la connexion publique reste à configurer.']]],
-['Références et annexes de soutenance',[
-['Sources de conception','Sujet officiel « P05 - Météo Adamaoua : réseau de stations météorologiques », TP-BDNS IUT Litech 2026-2027, groupe 5 (consignes communiquées). Document de conception initial : P05_Adamaoua_Weather_Detailed_Design_EN.docx (architecture MongoDB initiale, validation et modules UI). Les exigences finales Cassandra + MongoDB ont priorité.'],
-['Dépôt et preuves','https://github.com/ephraimlifanjo/WeatherLab\nhttps://weatherlab-theta.vercel.app/api/health\nhttps://github.com/ephraimlifanjo/WeatherLab/actions/runs/46229697641\nMongoDB Atlas : projet WeatherLab P05, base meteo_adamaoua.'],
-['Documentation technique à consulter','Apache Cassandra : https://cassandra.apache.org/doc/latest/\nMongoDB : https://www.mongodb.com/docs/manual/\nNode.js driver Cassandra : https://docs.datastax.com/en/developer/nodejs-driver/\nReact : https://react.dev/ ; Leaflet : https://leafletjs.com/'],
-['Répartition indicative de la soutenance','Contexte et choix NoSQL ; modèle Cassandra et requêtes ; MongoDB et analytique ; cluster, quorum et LWW ; état des résultats et conclusion. Les membres peuvent se répartir les démonstrations ; la répartition n’est pas imposée.'],
-['Annexes et preuves réelles','evidence/status-3.txt, ring-3.txt, status-4.txt, ring-4.txt, ring-diff.txt ; quorum-all-up.txt, quorum-one-down.txt, quorum-two-down-read.txt, quorum-two-down-write.txt ; sortie JSON LWW dans les logs. L’artefact p05-cassandra-evidence (ID 15297608130) est disponible. volume.txt et les preuves du simulateur restent à produire ; ne pas substituer de données fictives.']]]
-];
-const slides=[
-['P05 | Météo Adamaoua','Réseau de stations météorologiques', ['TP-BDNS • IUT Litech • Groupe 5','Année académique 2026-2027','Cassandra + MongoDB | Soutenance : 2 décembre 2026, 13h50']],
-['Contexte et problématique','Agriculture et données distribuées',['150 stations connectées, quatre mesures principales : température, humidité, pluie, vent.','Collecte toutes les 5 minutes ; environ 4 millions de lignes sur 3 mois.','Objectif : centraliser, interroger et exploiter les observations pour éclairer les semis.','Prototype : données synthétiques, pas de recommandations agronomiques officielles.']],
-['Architecture polyglotte','Deux bases, des responsabilités distinctes',['Station / simulateur -> API REST Express -> validation.','Cassandra : observations par station/mois + dernier relevé.','MongoDB : stations, capteurs, maintenance, alertes, utilisateurs.','React + Chart.js + Leaflet : tableau de bord, historique, carte et laboratoire.']],
-['Cassandra : la clé de partition','Modélisation orientée requêtes',['PRIMARY KEY ((station_id, month), measured_at)','Une partition = une station et un mois UTC ; tri décroissant du temps.','8 640 mesures pour une station sur un mois de 30 jours.','latest_by_station : lecture du dernier relevé sans parcours de l’historique.']],
-['MongoDB : fiches et alertes','Documents flexibles',['meteo_adamaoua.stations : département, coordonnées, capteurs variables, maintenance.','150 fiches réellement comptées dans Atlas : 30 par département.','Index department/status et coordonnées 2dsphere.','Alertes actives : forte pluie, sécheresse, absence de mesure ≥ 1 h. Seuils de test.']],
-['Q1 à Q5','Les cinq requêtes attendues',['Q1 : mesures d’une station sur une journée UTC (288 attendues).','Q2 : MongoDB identifie le département, Cassandra lit le dernier relevé.','Q3 : cumul de pluie du mois, par origine.','Q4 : alertes MongoDB actives.','Q5 : stations actives sans observation depuis au moins une heure.']],
-['Analytique','Cumuls, moyennes, alertes par département',['Cumul mensuel = somme des précipitations des intervalles.','Moyenne glissante 7 jours = somme / nombre de mesures disponibles.','Pipeline MongoDB : $lookup -> $unwind -> $group -> $sort.','Afficher période, origine et couverture ; ne pas inventer les mesures manquantes.']],
-['Hachage cohérent','De trois à quatre nœuds',['Murmur3 : clé de partition -> jeton ; vnodes répartissent les plages.','Démarrer 3 nœuds Cassandra puis ajouter cassandra4.','Capturer nodetool status et nodetool ring avant et après.','Mesuré : 48 puis 64 jetons ; 3 puis 4 nœuds UN. Propriété effective après : 74,7 %, 73,2 %, 74,7 %, 77,4 %. RF = 3.']],
-['Cohérence au quorum','RF = 3, LOCAL_QUORUM',['R = 2 ; W = 2 ; N = 3 répliques.','R + W = 4 > 3 : intersection des ensembles.','Résultat observé : valeur 21 avec un nœud arrêté ; lecture et écriture refusées avec deux nœuds arrêtés.','Quatre nœuds physiques ne signifient pas quatre répliques.']],
-['Concurrence : LWW','Dernier écrivain gagnant',['USING TIMESTAMP en microsecondes ; writetime(value) permet de contrôler.','Écriture 31 à T ; rejeu de 18 à T-Δ : valeur attendue 31.','Écriture 35 à T+Δ : valeur attendue 35.','Test réel réussi : 31 -> 31 -> 35 ; writetime initial inchangé après rejeu ancien.']],
-['Simulation et volume','3 888 000 observations attendues',['150 × 90 jours × 288 mesures/jour = 3 888 000 lignes logiques.','Générateur historique : lots bornés ; mesures déterministes, source simulated.','Simulateur : un créneau toutes les 5 minutes par station active.','verify:volume compte réellement les lignes par partition.']],
-['État des tests et démonstration','Contrôle au 29 novembre 2026',['Vérifié : 150 fiches Atlas ; 30 par département ; tests unitaires réussis.','Vérifié : code main et déploiement Vercel ; API health = HTTP 503.','Vérifié : 3 puis 4 nœuds, quorum, Q1-Q5 et LWW (workflow 46229697641 réussi).','Restent à confirmer : connexion publique, 3 888 000 lignes et simulateur à 5 min (nouveau workflow lancé).']],
-['Preuves du cluster','Résultats observés le 29 novembre 2026', ['Avant : 3 nœuds UN, chacun avec 16 jetons et 100 % de propriété effective.','Après : 4 nœuds UN, chacun avec 16 jetons.','Propriété effective : 74,7 % ; 73,2 % ; 74,7 % ; 77,4 %.','Source : GitHub Actions 46229697641, artefact 15297608130.']],
-['Conclusion et perspectives','Une architecture adaptée au sujet',['Cassandra pour les écritures et requêtes temporelles ; MongoDB pour les documents et agrégations.','Comparer MongoDB Time Series sans le substituer à Cassandra.','Démonstration : Q1-Q5, compteur réel, ring/status, quorum, USING TIMESTAMP.','GitHub : github.com/ephraimlifanjo/WeatherLab']]
+  [
+    "Introduction générale",
+    [
+      [
+        "Contexte et problématique",
+        "Le projet P05 porte sur la conception d’un système de supervision d’un réseau météorologique dans l’Adamaoua. Les informations sur la température, l’humidité, les précipitations et le vent sont utiles pour suivre les conditions agricoles. La difficulté est de stocker et d’interroger un volume important de séries temporelles tout en assurant la disponibilité du système."
+      ],
+      [
+        "Objectifs",
+        "L’objectif est de modéliser 150 stations, de prévoir une collecte toutes les cinq minutes sur trois mois, de fournir les requêtes Q1 à Q5, des alertes et un tableau de bord. Le sujet impose également une architecture distribuée Cassandra et MongoDB, le hachage cohérent, le quorum et la résolution des conflits par horodatage."
+      ],
+      [
+        "Périmètre de la réalisation",
+        "Les 150 fiches correspondent à des emplacements de démonstration, et non à des capteurs physiques certifiés. Le site public utilise MongoDB Atlas et des données de modèles météorologiques externes. Les expériences Cassandra sont réalisées séparément dans un laboratoire distribué. Ces trois catégories de données ne doivent pas être confondues."
+      ]
+    ]
+  ],
+  [
+    "Architecture et technologies",
+    [
+      [
+        "Architecture fonctionnelle",
+        "Le navigateur communique avec une API REST Node.js/Express. La couche de validation contrôle les identifiants, les unités, les coordonnées et les périodes. React assure l’interface, Chart.js la visualisation et Leaflet la carte interactive. Les utilisateurs disposent de rôles administrateur et observateur."
+      ],
+      [
+        "Architecture cible",
+        "Cassandra stocke les observations temporelles et les derniers relevés. MongoDB gère les stations, leurs capteurs, les maintenances, les alertes, les comptes et les sessions. Les écritures entre les deux bases ne constituent pas une transaction distribuée atomique : les opérations dérivées doivent pouvoir être rejouées."
+      ],
+      [
+        "Déploiement public",
+        "Vercel héberge l’interface et l’API. MongoDB Atlas est connecté. En l’absence de Cassandra distante, la couche de mesures sélectionne explicitement MongoDB. Le diagnostic /api/health distingue le mode actif et l’état de Cassandra. Les mesures de secours sont séparées des données météorologiques externes."
+      ],
+      [
+        "Sécurité",
+        "Les mots de passe sont hachés avec scrypt, les sessions expirent et les routes de modification exigent le rôle administrateur. Les secrets de connexion ne sont pas publiés dans le dépôt. Le compte de démonstration public est en lecture seule."
+      ]
+    ]
+  ],
+  [
+    "Modélisation des données NoSQL",
+    [
+      [
+        "Cassandra : séries temporelles",
+        "La table measurements_by_station_month utilise la clé de partition (station_id, month) et measured_at comme clé de clustering décroissante. Une partition de 30 jours contient théoriquement 8 640 observations. latest_by_station donne le dernier relevé sans parcourir toutes les partitions."
+      ],
+      [
+        "Schéma CQL",
+        "PRIMARY KEY ((station_id, month), measured_at)\nWITH CLUSTERING ORDER BY (measured_at DESC);\nNetworkTopologyStrategy : datacenter1 = 3;\nConsistency level : LOCAL_QUORUM."
+      ],
+      [
+        "MongoDB : documents et index",
+        "La base meteo_adamaoua contient notamment stations, alerts, users, sessions et settings. Chaque fiche comprend un identifiant, une localité, un département, des coordonnées GeoJSON, des capteurs et un historique de maintenance. Les index department/status et coordinates (2dsphere) facilitent la consultation."
+      ],
+      [
+        "Stockage de démonstration",
+        "demo_measurements contient les relevés synthétiques persistants. weather_api_latest conserve les conditions et prévisions mises en cache; weather_api_records conserve les valeurs externes horodatées. Les collections séparent les origines afin de préserver la traçabilité."
+      ]
+    ]
+  ],
+  [
+    "Requêtes et analyse météorologique",
+    [
+      [
+        "Q1 et Q2",
+        "Q1 : consulter les mesures d’une station pendant une journée UTC. Q2 : obtenir le dernier relevé des stations d’un département. L’architecture Cassandra lit les partitions explicites et latest_by_station; le mode public exécute les requêtes sur les documents MongoDB."
+      ],
+      [
+        "Q3, Q4 et Q5",
+        "Q3 : calculer le cumul mensuel des précipitations par origine. Q4 : lister les alertes actives. Q5 : identifier les stations actives sans relevé récent, selon un seuil de silence d’une heure. Les résultats indiquent la période et la provenance."
+      ],
+      [
+        "Analytique",
+        "La moyenne glissante sur sept jours est pondérée par le nombre de mesures disponibles. Le cumul de pluie correspond à la somme des intervalles. Les alertes sont regroupées par département via le pipeline MongoDB ($lookup, $unwind, $group, $sort). Les seuils de pluie et de sécheresse sont des seuils de démonstration."
+      ],
+      [
+        "Interface",
+        "Le tableau de bord, l’historique filtrable, les graphiques, la carte et le laboratoire P05 sont accessibles en français et en anglais. Le mode public conserve les mesures simulées distinctes de l’onglet Météo réelle."
+      ]
+    ]
+  ],
+  [
+    "Distribution, quorum et concurrence",
+    [
+      [
+        "Hachage cohérent",
+        "Cassandra applique Murmur3 à la clé de partition et distribue les plages de jetons entre les nœuds. Le laboratoire a observé le passage de trois à quatre nœuds UN, avec 16 jetons par nœud, soit 48 puis 64 jetons. Le facteur de réplication est resté égal à trois."
+      ],
+      [
+        "Cohérence au quorum",
+        "Avec RF = 3, LOCAL_QUORUM exige deux répliques pour une lecture et deux pour une écriture. R + W = 4 > 3. Le test isolé a confirmé la lecture et l’écriture avec un nœud arrêté, puis leur refus lorsque deux nœuds étaient arrêtés."
+      ],
+      [
+        "Dernier écrivain gagnant (LWW)",
+        "Le test Cassandra utilise USING TIMESTAMP et writetime(value). La valeur initiale 31 est conservée après le rejeu d’une écriture ancienne de valeur 18; une écriture plus récente donne 35. Le mode public MongoDB utilise une mise à jour conditionnelle selon l’horodatage, distincte de cette expérience Cassandra."
+      ],
+      [
+        "Preuves",
+        "Les résultats du laboratoire du 29 novembre 2026 sont associés à l’exécution GitHub Actions 46229697641 et à l’artefact 15297608130. Ils ne prouvent pas que Cassandra est connectée au site public."
+      ]
+    ]
+  ],
+  [
+    "Données, simulation et dimensionnement",
+    [
+      [
+        "Répartition du réseau",
+        "Les 150 profils synthétiques sont répartis dans les cinq départements : Vina, Mbéré, Djérem, Mayo-Banyo et Faro-et-Déo, à raison de 30 par département. Leurs coordonnées servent à interroger des modèles météorologiques et à tester la carte."
+      ],
+      [
+        "Volume cible",
+        "Une station produit 12 mesures par heure, soit 288 par jour. Sur 90 jours, le volume attendu est 150 × 90 × 288 = 3 888 000 observations logiques. Avec RF = 3, Cassandra conserve trois répliques, hors tables dérivées et surcoût de stockage. Le volume complet n’est pas confirmé."
+      ],
+      [
+        "Simulation à cinq minutes",
+        "Les scripts du laboratoire génèrent des mesures déterministes marquées simulated. Le vérificateur doit compter les lignes réellement enregistrées par station et partition. Le mode web initialise les dernières mesures puis jusqu’à sept jours d’historique à la demande."
+      ],
+      [
+        "Sources externes",
+        "Open-Meteo fournit les estimations actuelles et les prévisions. MET Norway est prévu comme secours du point sélectionné. L’archive Open-Meteo permet d’importer 90 jours de réanalyse horaire à la demande; elle n’équivaut pas à une observation physique toutes les cinq minutes."
+      ]
+    ]
+  ],
+  [
+    "Résultats et validation",
+    [
+      [
+        "Résultats vérifiés au 1er décembre 2026",
+        "MongoDB Atlas : 150 profils de stations comptés. L’API Open-Meteo a fourni 150/150 conditions météorologiques, et 150 documents courants ont été confirmés dans weather_api_latest ainsi que 150 dans weather_api_records. Le diagnostic public répond HTTP 200 avec measurementMode = mongodb."
+      ],
+      [
+        "Résultats du laboratoire Cassandra",
+        "Les essais du 29 novembre ont confirmé la redistribution de 48 à 64 jetons, le quorum avec un seul nœud indisponible et l’expérience LWW 31 → 31 → 35. La propriété effective après ajout du quatrième nœud était de 74,7 %, 73,2 %, 74,7 % et 77,4 %, avec RF = 3."
+      ],
+      [
+        "Limites et critères restants",
+        "Cassandra distante n’est pas connectée au site. Le stockage de 3 888 000 observations à cinq minutes n’est pas vérifié. L’import intégral des archives des 150 emplacements et les tests complets sur iPhone physique restent à valider. Les mesures de modèles externes ne sont pas des relevés de capteurs."
+      ],
+      [
+        "Reproductibilité",
+        "Le dépôt contient le fichier Docker Compose, les scripts de génération, de vérification, de quorum, de cluster et le code source de l’application. Les preuves sont consultables dans les artefacts GitHub Actions."
+      ]
+    ]
+  ],
+  [
+    "Conclusion et références",
+    [
+      [
+        "Conclusion",
+        "WeatherLab fournit une interface de supervision et de consultation météorologique, une API, une base documentaire et une architecture Cassandra reproductible pour l’étude des bases distribuées. La démonstration publique montre l’accès aux données externes et leur stockage; le laboratoire illustre les propriétés propres à Cassandra."
+      ],
+      [
+        "Perspectives",
+        "Connecter un cluster Cassandra distant, automatiser la collecte périodique, vérifier le volume complet, mesurer les performances, valider la qualité des coordonnées et tester l’ergonomie sur plusieurs appareils physiques."
+      ],
+      [
+        "Références",
+        "Sujet TP-BDNS P05, IUT Litech, année académique 2026-2027.\nApache Cassandra : https://cassandra.apache.org/doc/latest/\nMongoDB : https://www.mongodb.com/docs/manual/\nOpen-Meteo : https://open-meteo.com/\nMET Norway : https://api.met.no/\nLeaflet : https://leafletjs.com/"
+      ],
+      [
+        "Accès au projet",
+        "Site : https://weatherlab-theta.vercel.app/\nDépôt : https://github.com/ephraimlifanjo/WeatherLab\nPreuves Cassandra : https://github.com/ephraimlifanjo/WeatherLab/actions/runs/46229697641"
+      ]
+    ]
+  ]
 ];
 function clean(s){return s.replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/→/g,'->').replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/Δ/g,'delta').replace(/×/g,'x').replace(/œ/g,'oe').replace(/Œ/g,'OE').replace(/[^\x20-\xFF\n]/g,' ');}
 function esc(s){return clean(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');}
 const W=595,H=842,margin=52;
-function pdfText(x,y,s,size=11,font='F1',color='0.12 0.17 0.21'){return `${color} rg BT /${font} ${size} Tf ${x} ${y} Td (${esc(s)}) Tj ET\n`;}
+function pdfText(x,y,s,size=11,font='F1',color='0.08 0.08 0.08'){return `${color} rg BT /${font} ${size} Tf ${x} ${y} Td (${esc(s)}) Tj ET\n`;}
 function rect(x,y,w,h,color){return `${color} rg ${x} ${y} ${w} ${h} re f\n`;}
 function wrap(s,max){const out=[];for(const p of clean(s).split('\n')){let line='';for(const word of p.split(' ')){if(line&&line.length+word.length+1>max){out.push(line);line=word;}else line+=(line?' ':'')+word;}out.push(line);}return out;}
-function drawReport(){const objs=[null,'<< /Type /Catalog /Pages 2 0 R >>',null,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>'];const kids=[];function page(stream){const n=objs.length;objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ${n+1} 0 R >>`);objs.push(`<< /Length ${Buffer.byteLength(stream,'latin1')} >>\nstream\n${stream}endstream`);kids.push(n+' 0 R');}
-let p=rect(0,0,W,H,'0.97 0.98 0.98')+rect(0,0,15,H,'0.10 0.40 0.39')+rect(52,702,491,3,'0.10 0.40 0.39')+pdfText(52,743,'IUT LITECH | TP-BDNS | 2026-2027',13,'F2','0.10 0.40 0.39')+pdfText(52,651,'P05',60,'F2','0.10 0.40 0.39')+pdfText(52,592,'Météo Adamaoua',36,'F2')+pdfText(52,548,'Réseau de stations météorologiques',19,'F2')+pdfText(52,502,'Rapport technique de projet',18)+pdfText(52,470,'Architecture Cassandra + MongoDB',14)+rect(52,388,491,65,'0.90 0.94 0.93')+pdfText(65,426,'GROUPE 5',11,'F2','0.10 0.40 0.39')+pdfText(65,404,authors,11,'F2')+pdfText(52,319,'Dépôt : 1er décembre 2026, 23h59',12)+pdfText(52,297,'Soutenance : 2 décembre 2026, 13h50',12)+pdfText(52,240,'Version de travail - état vérifié au 29 novembre 2026',11,'F2')+pdfText(52,215,'Les mesures de démonstration sont synthétiques.',11)+pdfText(52,195,'Résultats Cassandra mesurés ; volume intégral non encore validé.',11)+pdfText(52,52,'WeatherLab | Projet académique',10);page(p);
-for(let i=0;i<pages.length;i++){const [heading,sections]=pages[i];let y=708;let s=pdfText(margin,793,'P05  /  METEO ADAMAOUA',10,'F2','0.10 0.40 0.39')+rect(margin,777,491,2,'0.10 0.40 0.39')+pdfText(margin,742,String(i+1).padStart(2,'0')+'  '+heading,19,'F2');for(const [label,body] of sections){s+=pdfText(margin,y,label,12,'F2','0.10 0.40 0.39');y-=20;const code=body.includes('\n')&&(label==='CQL'||label.includes('Protocole CQL')||label.includes('Agrégation MongoDB')||label.includes('Document station'));const lines=wrap(body,code?78:83);const size=code?10:11.5;const leading=code?13:17;if(code){s+=rect(margin-5,y-lines.length*leading+5,501,lines.length*leading+14,'0.94 0.96 0.96');}for(const line of lines){s+=pdfText(margin+(code?5:0),y,line,size,code?'F3':'F1');y-=leading;}y-=15;}if(y<56)throw Error('Report overflow '+heading+' y='+y);s+=rect(margin,55,491,0.7,'0.80 0.84 0.85')+pdfText(margin,37,'Groupe 5 | IUT Litech | 2026-2027',9)+pdfText(510,37,String(i+2),9,'F2');page(s);}
+function drawReport(){const objs=[null,'<< /Type /Catalog /Pages 2 0 R >>',null,'<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>'];const kids=[];function page(stream){const n=objs.length;objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ${n+1} 0 R >>`);objs.push(`<< /Length ${Buffer.byteLength(stream,'latin1')} >>\nstream\n${stream}endstream`);kids.push(n+' 0 R');}
+let p=pdfText(202,754,'IUT LITECH',18,'F2')+pdfText(155,727,'Année académique 2026-2027',13)+pdfText(147,700,'Travaux pratiques - BDNS | Groupe 5',13)+rect(90,682,415,0.8,'0.15 0.20 0.30')+pdfText(204,590,'RAPPORT DE PROJET',19,'F2')+pdfText(132,534,'P05 - Météo Adamaoua',30,'F2')+pdfText(105,498,'Réseau de stations météorologiques',20,'F2')+pdfText(158,461,'Bases de données distribuées',15)+pdfText(163,436,'Cassandra et MongoDB',15)+pdfText(240,344,'Présenté par :',13,'F2')+pdfText(165,314,'AHMADOU DJEÏNABOU',15,'F2')+pdfText(145,291,'LIFANJO SEWA EPHRAIM',15,'F2')+pdfText(165,170,'Dépôt : 1er décembre 2026',13)+pdfText(156,145,'Soutenance : 2 décembre 2026',13);page(p);
+let toc=pdfText(margin,754,'SOMMAIRE',22,'F2')+rect(margin,739,491,.8,'0.15 0.20 0.30');for(let i=0;i<pages.length;i++){toc+=pdfText(margin,694-i*35,(i+1)+'.  '+pages[i][0],14,'F1')+pdfText(515,694-i*35,String(i+3),13);}toc+=pdfText(285,38,'2',10);page(toc);
+for(let i=0;i<pages.length;i++){const [heading,sections]=pages[i];let y=706;let s=pdfText(margin,793,'IUT Litech - TP-BDNS | Groupe 5',10,'F1')+rect(margin,777,491,.7,'0.65 0.65 0.65')+pdfText(margin,742,(i+1)+'. '+heading,21,'F2');for(const [label,body] of sections){s+=pdfText(margin,y,label,12,'F2','0.10 0.18 0.30');y-=20;const code=body.includes('\n')&&(label==='CQL'||label.includes('Protocole CQL')||label.includes('Agrégation MongoDB')||label.includes('Document station'));const lines=wrap(body,code?77:85);const size=code?10:12;const leading=code?13:18;if(code){s+=rect(margin-5,y-lines.length*leading+5,501,lines.length*leading+14,'0.94 0.96 0.96');}for(const line of lines){s+=pdfText(margin+(code?5:0),y,line,size,code?'F3':'F1');y-=leading;}y-=15;}if(y<56)throw Error('Report overflow '+heading+' y='+y);s+=rect(margin,55,491,0.7,'0.80 0.84 0.85')+pdfText(margin,37,'Groupe 5 | IUT Litech | 2026-2027',9)+pdfText(510,37,String(i+3),9,'F2');page(s);}
 objs[2]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;let output='%PDF-1.4\n%âãÏÓ\n';const offsets=[0];for(let i=1;i<objs.length;i++){offsets[i]=Buffer.byteLength(output,'latin1');output+=`${i} 0 obj\n${objs[i]}\nendobj\n`;}const xref=Buffer.byteLength(output,'latin1');output+=`xref\n0 ${objs.length}\n0000000000 65535 f \n`+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;fs.writeFileSync(path.join(out,'P05_Rapport_final.pdf'),Buffer.from(output,'latin1'));}
-async function drawDeck(){const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.author=authors;pptx.subject='TP-BDNS P05';pptx.title=title;pptx.lang='fr-FR';const green='176864',dark='172E35',grey='53666D',pale='E9F2F0';for(let i=0;i<slides.length;i++){const [heading,sub,bullets]=slides[i];const slide=pptx.addSlide();slide.background={color:'F8FAFA'};slide.addShape(pptx.ShapeType.rect,{x:0,y:0,w:.18,h:7.5,line:{color:green,transparency:100},fill:{color:green}});slide.addText('IUT LITECH  /  TP-BDNS  /  GROUPE 5',{x:.55,y:.28,w:11.9,h:.3,fontFace:'Aptos',fontSize:12,bold:true,color:green,margin:0});slide.addText(heading,{x:.55,y:.83,w:12.1,h:.68,fontFace:'Aptos Display',fontSize:32,bold:true,color:dark,margin:0,breakLine:false});slide.addText(sub,{x:.57,y:1.62,w:12,h:.42,fontFace:'Aptos',fontSize:17,color:grey,margin:0});slide.addShape(pptx.ShapeType.line,{x:.55,y:2.17,w:12.15,h:0,line:{color:green,width:1.4}});if(i===0){slide.addText(authors,{x:.6,y:2.55,w:12.0,h:.5,fontSize:19,bold:true,color:dark,margin:0});slide.addText(bullets.join('\n'),{x:.6,y:3.35,w:11.8,h:2.1,fontFace:'Aptos',fontSize:22,color:grey,margin:0,breakLine:false,paraSpaceAfter:14});}else if(heading==='Preuves du cluster'){slide.addText('3 nœuds / 48 jetons → 4 nœuds / 64 jetons',{x:.65,y:2.43,w:11.7,h:.48,fontSize:23,bold:true,color:dark,margin:0});const vals=[74.7,73.2,74.7,77.4];vals.forEach((v,j)=>{const y=3.14+j*.65;slide.addText('Nœud '+(j+1),{x:.66,y,w:1.55,h:.3,fontSize:15,color:grey,margin:0});slide.addShape(pptx.ShapeType.rect,{x:2.22,y:y+.02,w:7.9,h:.26,line:{transparency:100},fill:{color:'DCE8E5'}});slide.addShape(pptx.ShapeType.rect,{x:2.22,y:y+.02,w:7.9*v/100,h:.26,line:{transparency:100},fill:{color:green}});slide.addText(v.toFixed(1).replace('.',',')+' %',{x:10.28,y,w:1.55,h:.3,fontSize:16,bold:true,color:dark,margin:0});});slide.addText('Propriété effective après ajout ; RF = 3. Source : GitHub Actions 46229697641.',{x:.66,y:6.03,w:11.7,h:.45,fontSize:13,color:grey,margin:0});}else{const step=bullets.length===5?.77:.93;bullets.forEach((b,j)=>{const y=2.47+j*step;slide.addShape(pptx.ShapeType.ellipse,{x:.62,y:y+.11,w:.15,h:.15,line:{transparency:100},fill:{color:green}});slide.addText(b,{x:.97,y,w:11.4,h:step-.11,fontFace:'Aptos',fontSize:20,color:dark,margin:0,fit:'shrink',valign:'mid'});});}slide.addShape(pptx.ShapeType.line,{x:.55,y:6.88,w:12.15,h:0,line:{color:'CAD8D7',width:.7}});slide.addText('P05  •  Cassandra + MongoDB  •  2026-2027',{x:.55,y:7.02,w:10.5,h:.24,fontSize:10,color:grey,margin:0});slide.addText(String(i+1).padStart(2,'0')+' / '+slides.length,{x:11.65,y:7.02,w:1,h:.24,align:'right',fontSize:10,bold:true,color:green,margin:0});}await pptx.writeFile({fileName:path.join(out,'P05_Presentation_final.pptx')});}
-drawReport();drawDeck().catch(e=>{console.error(e);process.exitCode=1;});
+
+const xml=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function para(t,style='Normal'){return '<w:p><w:pPr><w:pStyle w:val="'+style+'"/></w:pPr>'+String(t).split('\n').map((line,i)=>(i?'<w:r><w:br/></w:r>':'')+'<w:r><w:t xml:space="preserve">'+xml(line)+'</w:t></w:r>').join('')+'</w:p>';}
+const pageBreak='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+async function drawWord(){const z=new JSZip();let body=para('IUT LITECH','CoverInstitution')+para('Année académique 2026-2027','Cover')+para('Travaux pratiques BDNS • Groupe 5','Cover')+para('RAPPORT DE PROJET','CoverHeading')+para('P05 – Météo Adamaoua','CoverTitle')+para('Réseau de stations météorologiques','CoverSub')+para('Architecture Cassandra et MongoDB','Cover')+para('Présenté par','CoverHeading')+para('AHMADOU DJEÏNABOU','CoverSub')+para('LIFANJO SEWA EPHRAIM','CoverSub')+para('Dépôt : 1er décembre 2026','Cover')+para('Soutenance : 2 décembre 2026','Cover')+pageBreak+para('Sommaire','Heading1');pages.forEach(([name],i)=>{body+=para((i+1)+'. '+name,'Toc');});pages.forEach(([name,sections],i)=>{body+=pageBreak+para((i+1)+'. '+name,'Heading1');sections.forEach(([label,value])=>{body+=para(label,'Heading2')+para(value,label==='Schéma CQL'?'Code':'Normal');});});
+const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';const styles=[
+['Normal','Normal','<w:spacing w:after="140" w:line="330" w:lineRule="auto"/><w:jc w:val="both"/>','<w:sz w:val="24"/>'],
+['Heading1','Titre 1','<w:keepNext/><w:spacing w:before="120" w:after="260"/><w:outlineLvl w:val="0"/>','<w:b/><w:sz w:val="36"/><w:color w:val="192B43"/>'],
+['Heading2','Titre 2','<w:keepNext/><w:spacing w:before="200" w:after="100"/><w:outlineLvl w:val="1"/>','<w:b/><w:sz w:val="26"/>'],
+['CoverInstitution','Institution','<w:jc w:val="center"/><w:spacing w:before="350" w:after="180"/>','<w:b/><w:sz w:val="32"/>'],
+['Cover','Couverture','<w:jc w:val="center"/><w:spacing w:after="130"/>','<w:sz w:val="26"/>'],
+['CoverHeading','Rubrique couverture','<w:jc w:val="center"/><w:spacing w:before="850" w:after="220"/>','<w:b/><w:sz w:val="30"/>'],
+['CoverTitle','Titre couverture','<w:jc w:val="center"/><w:spacing w:before="240" w:after="200"/>','<w:b/><w:sz w:val="54"/><w:color w:val="192B43"/>'],
+['CoverSub','Sous-titre couverture','<w:jc w:val="center"/><w:spacing w:after="180"/>','<w:b/><w:sz w:val="31"/>'],
+['Toc','Sommaire','<w:spacing w:before="100" w:after="200"/>','<w:sz w:val="28"/>'],
+['Code','Code','<w:spacing w:before="100" w:after="140" w:line="280" w:lineRule="auto"/>','<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/>']];
+z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>');
+z.file('_rels/.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+z.file('word/_rels/document.xml.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>');
+z.file('word/styles.xml','<w:styles xmlns:w="'+ns+'"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault></w:docDefaults>'+styles.map(([id,name,p,r])=>'<w:style w:type="paragraph" w:styleId="'+id+'"'+(id==='Normal'?' w:default="1"':'')+'><w:name w:val="'+name+'"/><w:pPr>'+p+'</w:pPr><w:rPr>'+r+'</w:rPr></w:style>').join('')+'</w:styles>');
+z.file('word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="'+ns+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'+body+'<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1360" w:right="1360" w:bottom="1360" w:left="1360" w:header="650" w:footer="650" w:gutter="0"/><w:titlePg/></w:sectPr></w:body></w:document>');
+z.file('word/footer1.xml','<w:ftr xmlns:w="'+ns+'"><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t>P05 – Météo Adamaoua  |  </w:t></w:r><w:fldSimple w:instr="PAGE"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>');
+fs.writeFileSync(path.join(out,'P05_Rapport_final.docx'),await z.generateAsync({type:'nodebuffer',compression:'DEFLATE'}));}
+
+async function drawDeck(){
+ const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.author=authors;pptx.subject='TP-BDNS P05';pptx.title=title;pptx.lang='fr-FR';
+ const N='142D49',B='205EA4',T='187B78',M='62758B',P='EAF2FB',G='F3F7FA',W='FFFFFF',Y='F2C66D';
+ const sh=pptx.ShapeType;
+ function box(s,x,y,w,h,c,rad=false){s.addShape(rad?sh.roundRect:sh.rect,{x,y,w,h,rectRadius:.14,line:{color:c,transparency:100},fill:{color:c},radius:.15});}
+ function tx(s,t,x,y,w,h,o={}){s.addText(t,{x,y,w,h,fontFace:'Aptos',fontSize:18,color:N,margin:0,breakLine:false,valign:'mid',...o});}
+ function line(s,x,y,w,c='DAE3EC'){s.addShape(sh.line,{x,y,w,h:0,line:{color:c,width:1}});}
+ function base(n,k,title,sub){const s=pptx.addSlide();s.background={color:W};tx(s,k.toUpperCase(),.65,.35,12,.28,{fontSize:12,bold:true,color:T,charSpacing:1.8});tx(s,title,.65,.85,12,1,{fontSize:32,bold:true});if(sub)tx(s,sub,.68,1.8,12,.42,{fontSize:16,color:M});line(s,.65,6.94,12);tx(s,'IUT LITECH  ·  GROUPE 5  ·  P05 WEATHERLAB',.65,7.05,10,.23,{fontSize:10,color:M});tx(s,String(n).padStart(2,'0'),11.65,7.05,1,.23,{fontSize:10,align:'right',color:M});return s;}
+ function stat(s,x,y,w,h,v,l,detail,c=P){box(s,x,y,w,h,c,true);tx(s,v,x+.24,y+.23,w-.48,.82,{fontSize:42,bold:true,color:B});tx(s,l,x+.24,y+1.15,w-.48,.42,{fontSize:18,bold:true});tx(s,detail,x+.24,y+1.68,w-.48,h-1.82,{fontSize:14,color:M,valign:'top'});}
+ function card(s,x,y,w,h,label,body,c=G){box(s,x,y,w,h,c,true);tx(s,label,x+.22,y+.18,w-.44,.42,{fontSize:18,bold:true,color:T});tx(s,body,x+.22,y+.72,w-.44,h-.9,{fontSize:17,valign:'top'});}
+ function arrow(s,x,y){tx(s,'→',x,y,.52,.5,{fontSize:26,bold:true,color:T,align:'center'});}
+ let s=pptx.addSlide();s.background={color:N};box(s,8.95,0,4.383,7.5,B);s.addShape(sh.ellipse,{x:9.4,y:.8,w:3.25,h:3.25,line:{color:'7DADE5',width:1.5,transparency:35},fill:{color:'3978B8',transparency:40}});s.addShape(sh.ellipse,{x:10.02,y:1.42,w:2.02,h:2.02,line:{transparency:100},fill:{color:Y}});tx(s,'IUT LITECH  /  TP-BDNS',.7,.55,7.8,.35,{fontSize:13,bold:true,color:'A9CCE9',charSpacing:1.4});tx(s,'Météo\nAdamaoua',.7,1.45,8,2.25,{fontSize:54,bold:true,color:W});tx(s,'Réseau de stations météorologiques\nArchitecture Cassandra + MongoDB',.73,3.87,7.7,1,{fontSize:23,color:'D6E7F7'});line(s,.72,5.14,7.3,'6D90B4');tx(s,'AHMADOU DJEÏNABOU\nLIFANJO SEWA EPHRAIM',.74,5.36,7.8,.9,{fontSize:18,bold:true,color:W});tx(s,'GROUPE 5  ·  2026–2027',.74,6.82,7.5,.3,{fontSize:12,color:'A9CCE9'});tx(s,'P05',9.6,4.65,3.1,1,{fontSize:58,bold:true,color:W,align:'center'});
+ s=base(2,'01 / Contexte','Un réseau météorologique à grande échelle','Dimensionnement théorique : 90 jours de collecte à cinq minutes.');stat(s,.65,2.55,3.85,2.75,'150','stations','Cinq départements');stat(s,4.75,2.55,3.85,2.75,'5 min','intervalle','288 relevés/jour/station');stat(s,8.85,2.55,3.82,2.75,'3,89 M','observations','Volume cible, non vérifié');tx(s,'Objectif : interroger efficacement les séries temporelles et résister aux pannes.',.7,5.83,11.9,.64,{fontSize:20,bold:true});
+ s=base(3,'02 / Architecture','Deux bases, un système de supervision','L’architecture cible distingue données temporelles et documents.');card(s,.65,2.65,2.55,1.8,'Entrées','Capteurs / simulateur\nAPI météo');arrow(s,3.3,3.2);card(s,3.87,2.65,2.65,1.8,'API Express','Validation\nAuthentification');arrow(s,6.62,3.2);card(s,7.2,2.38,2.55,1.52,'Cassandra','Séries temporelles',P);card(s,7.2,4.02,2.55,1.52,'MongoDB','Documents / alertes');arrow(s,9.87,3.65);card(s,10.4,2.92,2.25,2.05,'React','Carte\nGraphiques\nHistorique');tx(s,'Site public : MongoDB actif pour les mesures ; Cassandra étudiée en laboratoire.',.7,6.1,11.9,.5,{fontSize:16,color:M});
+ s=base(4,'03 / Modèle Cassandra','Partitionner selon les requêtes','Une partition = une station et un mois UTC.');box(s,.65,2.55,12,1.1,N,true);tx(s,'PRIMARY KEY ((station_id, month), measured_at)',.95,2.78,11.4,.64,{fontFace:'Consolas',fontSize:25,color:W,bold:true});card(s,.65,3.94,5.86,2.25,'Partition composite','Accès ciblé par station / mois.\n8 640 lignes pour 30 jours.');card(s,6.8,3.94,5.85,2.25,'Dernier relevé','latest_by_station : lecture sans balayage de tout l’historique.');
+ s=base(5,'04 / MongoDB','Des documents flexibles et géolocalisés','150 fiches de démonstration vérifiées dans Atlas.');const deps=['Vina','Mbéré','Djérem','Mayo-Banyo','Faro-et-Déo'];deps.forEach((d,i)=>{const y=2.56+i*.67;tx(s,d,.75,y,2.0,.34,{fontSize:16,bold:true});box(s,2.85,y+.05,4.35,.24,'E4EDF7');box(s,2.85,y+.05,4.35,.24,B);tx(s,'30',7.35,y,.7,.34,{fontSize:16,bold:true});});card(s,8.65,2.55,3.98,3.55,'Collections','stations\nalerts / users / sessions\nweather_api_records\nIndex 2dsphere et département',G);tx(s,'Coordonnées de test : aucune certification de capteurs physiques.',.7,6.35,11.9,.32,{fontSize:13,color:M});
+ s=base(6,'05 / Requêtes','Cinq requêtes pour exploiter le réseau','Accès par période, département et statut.');const qs=[['Q1','Mesures du jour'],['Q2','Dernier relevé par département'],['Q3','Cumul mensuel de pluie'],['Q4','Alertes ouvertes'],['Q5','Stations silencieuses']];qs.forEach(([q,l],i)=>{const y=2.47+i*.78;box(s,.65,y,1.18,.6,B,true);tx(s,q,.65,y,1.18,.6,{fontSize:17,color:W,bold:true,align:'center'});tx(s,l,2.05,y,10,.6,{fontSize:21,bold:true});line(s,2.05,y+.7,10.45);});
+ s=base(7,'06 / Données météo','Des sources externes, un stockage réel','Open-Meteo Forecast + Archive ; MET Norway en secours prévu.');stat(s,.65,2.47,5.75,2.8,'150/150','points alimentés','Conditions externes vérifiées le 1er décembre',P);stat(s,6.65,2.47,5.98,2.8,'150','documents courants','MongoDB Atlas : weather_api_latest',G);tx(s,'Historique de 90 jours : import horaire à la demande. Ces estimations ne sont pas des observations physiques à cinq minutes.',.75,5.65,11.75,.85,{fontSize:18,color:M});
+ s=base(8,'07 / Distribution','Passage de trois à quatre nœuds','Résultat du laboratoire Cassandra du 29 novembre 2026.');tx(s,'AVANT',.8,2.56,5.5,.35,{fontSize:15,bold:true,color:T});tx(s,'APRÈS',7.05,2.56,5.5,.35,{fontSize:15,bold:true,color:T});[3,4].forEach((n,g)=>{for(let j=0;j<n;j++){const x=(g?7.05:.8)+j*1.25;s.addShape(sh.ellipse,{x,y:3.18,w:1.02,h:1.02,line:{transparency:100},fill:{color:g?B:T}});tx(s,String(j+1),x,3.18,1.02,1.02,{fontSize:25,color:W,bold:true,align:'center'});}});arrow(s,6.07,3.47);tx(s,'48 jetons',.8,4.62,5.2,.6,{fontSize:31,bold:true});tx(s,'64 jetons',7.05,4.62,5.2,.6,{fontSize:31,bold:true});tx(s,'16 jetons par nœud · RF reste égal à 3.',.8,6.03,11.8,.45,{fontSize:18,color:M});
+ s=base(9,'08 / Cohérence','Le quorum résiste à une panne','LOCAL_QUORUM : R = 2, W = 2, N = 3 répliques.');box(s,.65,2.5,12,1.25,N,true);tx(s,'2 + 2 = 4 > 3',.65,2.5,12,1.25,{fontSize:42,color:W,bold:true,align:'center'});card(s,.65,4.03,5.85,2.05,'1 nœud arrêté','Lecture et écriture réussies.','E7F3EF');card(s,6.8,4.03,5.85,2.05,'2 nœuds arrêtés','Quorum impossible : opérations refusées.','F9EFE9');
+ s=base(10,'09 / Concurrence','Last Write Wins : l’horodatage décide','Expérience réelle Cassandra, ligne isolée.');[['31','Écriture initiale'],['31','Rejeu ancien de 18'],['35','Écriture plus récente']].forEach(([v,l],i)=>{const x=.7+i*4.12;stat(s,x,2.65,3.75,2.65,v,l,i===1?'Valeur conservée':'Valeur lue',i===1?G:P);if(i<2)arrow(s,x+3.8,3.42);});tx(s,'USING TIMESTAMP et writetime(value) ; le site public utilise une expérience conditionnelle MongoDB distincte.',.75,5.81,11.9,.65,{fontSize:17,color:M});
+ s=base(11,'10 / Validation','Résultats acquis et limites','Bilan de la démonstration publique et du laboratoire.');card(s,.65,2.48,5.85,3.8,'Vérifié','150 profils Atlas\n150 points météo API\nHTTP 200 sur /api/health\n3 → 4 nœuds Cassandra en laboratoire\nQuorum et LWW','E7F3EF');card(s,6.8,2.48,5.85,3.8,'À confirmer','Cassandra distante\n3 888 000 mesures stockées\nArchives des 150 emplacements\nTests physiques sur iPhone','F9F2E8');
+ s=pptx.addSlide();s.background={color:N};tx(s,'CONCLUSION',.72,.57,12,.4,{fontSize:14,color:'A9CCE9',bold:true,charSpacing:2});tx(s,'Une architecture distribuée,\nune météo consultable.',.72,1.25,12,2.0,{fontSize:42,bold:true,color:W});tx(s,'Démonstration du site  •  Q1–Q5  •  Carte  •  Preuves Cassandra',.75,3.55,11.8,.65,{fontSize:20,color:'D6E7F7'});line(s,.75,4.55,11.8,'6D90B4');tx(s,'weatherlab-theta.vercel.app',.75,4.9,11.8,.5,{fontSize:23,color:Y,bold:true,hyperlink:{url:'https://weatherlab-theta.vercel.app/'}});tx(s,'github.com/ephraimlifanjo/WeatherLab',.75,5.62,11.8,.4,{fontSize:18,color:W,hyperlink:{url:'https://github.com/ephraimlifanjo/WeatherLab'}});tx(s,'Merci pour votre attention.',.75,6.65,11.8,.4,{fontSize:18,color:'A9CCE9'});
+ await pptx.writeFile({fileName:path.join(out,'P05_Presentation_final.pptx')});
+}
+(async()=>{drawReport();await drawWord();await drawDeck();})().catch(e=>{console.error(e);process.exitCode=1;});
