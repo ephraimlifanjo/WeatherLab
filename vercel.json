@@ -41,6 +41,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "/api/handler?__p05route=:path*"
+    },
+    {
       "source": "/",
       "destination": "/index.html"
     }
