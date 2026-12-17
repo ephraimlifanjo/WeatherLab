@@ -1,12 +1,83 @@
 'use strict';
 require('dotenv').config();
-const crypto=require('node:crypto'),{performance}=require('node:perf_hooks');
-(async()=>{
- if(process.env.P05_TEST_INTEGRATION!=='1'||!process.env.MONGODB_URI)throw Error('Set P05_TEST_INTEGRATION=1 and a dedicated test MONGODB_URI.');
- process.env.NODE_ENV='test';process.env.P05_TEST_DB='meteo_adamaoua_test_'+crypto.randomBytes(8).toString('hex');
- const {connect}=require('../lib/p05-db'),V=require('../lib/p05-validation'),S=require('../lib/p05-service');
- const {db,client,mode}=await connect();if(db.databaseName!==process.env.P05_TEST_DB)throw Error('Unsafe benchmark database.');
- try{const start=Date.now()-100000*60000,stationId='BENCH01',col=db.collection('measurements');let total=0;
- for(const target of [100,1000,10000]){const rows=[];for(let i=total;i<target;i++)rows.push({_id:'bench-'+i,metadata:{stationId},dateMeasured:new Date(start+i*60000),receivedAt:new Date(),source:'simulated',units:V.units,temperatureC:20+i%15,humidityPct:60,precipitationMm:0,windSpeedKmh:12,windDirectionDeg:180,pressureHpa:900});const t=performance.now();await col.insertMany(rows);const writeMs=performance.now()-t;const match={'metadata.stationId':stationId,dateMeasured:{$gte:new Date(start),$lt:new Date(start+target*60000)}};const q=performance.now();await col.find(match).sort({dateMeasured:-1}).limit(50).toArray();const queryMs=performance.now()-q;const a=performance.now();const stats=await S.stats(db,match);const aggregationMs=performance.now()-a;console.log(JSON.stringify({mode,total:target,inserted:rows.length,writeMs,queryMs,aggregationMs,count:stats[0]?.count}));total=target;}
- console.log('Synthetic benchmark only. Hardware, DB version, network and index plans must be documented for interpretation.');}finally{await db.dropDatabase();await client.close();}
-})().catch(e=>{console.error(e.message);process.exitCode=1;});
+const { randomUUID } = require('node:crypto');
+const { MongoClient } = require('mongodb');
+const D = require('../lib/p05-demo');
+const { performance } = require('node:perf_hooks');
+const assert = require('node:assert/strict');
+async function evaluate() {
+  const uri = process.env.MONGODB_URI;
+  if (
+    process.env.VERCEL ||
+    !['mongo:27017', '127.0.0.1:27027', 'localhost:27017', '127.0.0.1:27017'].includes(new URL(uri).host)
+  )
+    throw Error('Benchmark requires a dedicated local database');
+  const client = new MongoClient(uri);
+  const name = 'bench_' + randomUUID().replaceAll('-', '');
+  const col = client.db('meteo_adamaoua').collection(name);
+  try {
+    await client.connect();
+    await col.insertMany(Array.from({ length: 150 }, (_, i) => D.station(i + 1)));
+    const tests = [
+      {
+        name: 'department',
+        filter: { department: 'Vina', status: 'active' },
+        keys: { department: 1, status: 1 },
+      },
+      { name: 'locality', filter: { locality: 'Meiganga' }, keys: { locality: 1 } },
+    ];
+    async function plan(filter) {
+      const query = () => col.find(filter).toArray();
+      const report = await col.find(filter).explain('executionStats');
+      const s = report.executionStats;
+      const sample = await query();
+      const timings = [];
+      for (let i = 0; i < 31; i++) {
+        const t = performance.now();
+        await query();
+        timings.push(performance.now() - t);
+      }
+      timings.sort((a, b) => a - b);
+      return {
+        ids: sample.map((x) => x._id).sort(),
+        plan: JSON.stringify(report.queryPlanner.winningPlan).includes('IXSCAN') ? 'IXSCAN' : 'COLLSCAN',
+        docs: s.totalDocsExamined,
+        keys: s.totalKeysExamined,
+        returned: s.nReturned,
+        serverMs: s.executionTimeMillis,
+        medianMs: +timings[15].toFixed(3),
+        p95Ms: +timings[29].toFixed(3),
+      };
+    }
+    for (const test of tests) {
+      test.before = await plan(test.filter);
+      const index = await col.createIndex(test.keys);
+      test.after = await plan(test.filter);
+      assert.deepEqual(test.before.ids, test.after.ids);
+      assert.equal(test.after.returned, 30);
+      assert.equal(test.after.plan, 'IXSCAN');
+      delete test.before.ids;
+      delete test.after.ids;
+      await col.dropIndex(index);
+    }
+    console.log(
+      JSON.stringify(
+        {
+          version: (await client.db().command({ buildInfo: 1 })).version,
+          profiles: 150,
+          repeat: 31,
+          tests,
+        },
+        null,
+        2,
+      ),
+    );
+  } finally {
+    await col.drop().catch(() => {});
+    await client.close();
+  }
+}
+evaluate().catch((e) => {
+  console.error(e.message);
+  process.exitCode = 1;
+});

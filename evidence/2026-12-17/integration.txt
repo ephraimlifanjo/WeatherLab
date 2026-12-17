@@ -1,0 +1,10 @@
+LWW real Cassandra {"id":"27d6f8a8-7ebb-467b-a011-a6a9377bd762","first":{"value":31,"writeTimestamp":"1797500340824000"},"replay":{"value":31,"writeTimestamp":"1797500340824000"},"newer":{"value":35,"writeTimestamp":"1797500340825000"},"passed":true,"consistency":"LOCAL_QUORUM","note":"Isolated demonstration row; no production observation modified."}
+✔ Real isolated Compose P05: Cassandra QUORUM, MongoDB profiles and Q1–Q5 (1610.654001ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1832.983788

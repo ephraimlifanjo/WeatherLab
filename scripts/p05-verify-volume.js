@@ -1,3 +1,75 @@
 'use strict';
-require('dotenv').config();const {connect}=require('../lib/p05-db'),C=require('../lib/p05-cassandra'),P=require('../lib/p05-partitions');
-(async()=>{const endArg=process.argv.find(x=>x.startsWith('--end='))?.slice(6),days=Number(process.argv.find(x=>x.startsWith('--days='))?.slice(7)||90);if(!endArg||!Number.isInteger(days)||days<1||days>93)throw Error('Provide the exact --end=ISO used for seed and --days=90');const end=new Date(endArg);if(!Number.isFinite(+end))throw Error('Invalid end');const from=new Date(+end-days*P.DAY);const {db,client}=await connect();let cass;try{cass=await C.connect();const stations=await db.collection('stations').find({source:'simulated',status:'active'}).sort({_id:1}).limit(150).toArray();const counts=await C.bounded(stations,async s=>({stationId:s._id,count:await C.countRange(s._id,from,end)}),8);const actual=counts.reduce((n,x)=>n+x.count,0),expected=150*days*288;console.log(JSON.stringify({from,to:end,actual,expected,stations:stations.length,complete:stations.length===150&&counts.every(x=>x.count===days*288),counts},null,2));if(stations.length!==150||actual!==expected||counts.some(x=>x.count!==days*288))process.exitCode=1;}finally{await client.close();if(cass)await cass.shutdown();}})().catch(e=>{console.error(e.message);process.exitCode=1;});
+require('dotenv').config();
+const { connect } = require('../lib/p05-db');
+const C = require('../lib/p05-cassandra'),
+  P = require('../lib/p05-partitions'),
+  D = require('../lib/p05-demo');
+const { windowFor, arg } = require('./p05-window');
+async function verify() {
+  const { from, to, days, expected, perStation } = windowFor(arg('days', 90), arg('end'));
+  const { db, client } = await connect();
+  let cass;
+  try {
+    cass = await C.connect();
+    const stations = await db
+      .collection('stations')
+      .find({ source: 'simulated', status: 'active' })
+      .sort({ _id: 1 })
+      .limit(150)
+      .toArray();
+    const counts = await C.bounded(
+      stations,
+      async (st) => {
+        const count = await C.countRange(st._id, from, to);
+        const rows = await C.read(st._id, from, to);
+        let gaps = 0,
+          incorrect = 0;
+        for (let index = 0; index < rows.length; index++) {
+          const row = rows[index];
+          if (+row.dateMeasured !== +to - (index + 1) * P.STEP) gaps++;
+          const reference = D.sample(st, row.dateMeasured);
+          if (
+            [
+              'source',
+              'temperatureC',
+              'humidityPct',
+              'precipitationMm',
+              'windSpeedKmh',
+              'windDirectionDeg',
+              'pressureHpa',
+            ].some((key) => reference[key] !== row[key])
+          )
+            incorrect++;
+        }
+        return { stationId: st._id, count, gaps, incorrect, read: rows.length };
+      },
+      3,
+    );
+    const actual = counts.reduce((n, x) => n + x.count, 0);
+    const complete =
+      counts.length === 150 &&
+      counts.every(
+        (x, i) =>
+          x.stationId === D.station(i + 1)._id &&
+          x.count === perStation &&
+          x.read === perStation &&
+          !x.gaps &&
+          !x.incorrect,
+      );
+    console.log(
+      JSON.stringify(
+        { from, to, days, actual, expected, stations: stations.length, complete, counts },
+        null,
+        2,
+      ),
+    );
+    if (!complete) process.exitCode = 1;
+  } finally {
+    await client.close();
+    if (cass) await cass.shutdown();
+  }
+}
+verify().catch((e) => {
+  console.error(e.message);
+  process.exitCode = 1;
+});

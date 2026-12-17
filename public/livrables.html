@@ -1,1 +1,135 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Livrables — WeatherLab P05</title><style>:root{color-scheme:light;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#192e47;background:#f1f5fa}*{box-sizing:border-box}body{margin:0}main{max-width:880px;margin:auto;padding:max(20px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}a{color:#205ea4}header{background:linear-gradient(130deg,#142d49,#205ea4);color:white;padding:30px;border-radius:24px;margin:24px 0}header p{color:#d5e6fa;font-size:14px;line-height:1.65}small{font-size:11px;font-weight:750;letter-spacing:1.2px}h1{font-size:clamp(28px,5vw,42px);margin:10px 0;line-height:1.13}h2{font-size:20px;margin:0 0 8px}article{display:grid;grid-template-columns:54px minmax(0,1fr);gap:16px;padding:22px;background:#fff;border:1px solid #dfe7f0;border-radius:18px;margin:13px 0}article p{font-size:14px;line-height:1.6;color:#60758a;margin:6px 0 17px}.file-icon{width:54px;height:62px;border-radius:10px;display:grid;place-items:center;color:white;background:#205ea4;font-weight:800;font-size:13px}.pdf{background:#bd4a40}.ppt{background:#bd6c36}.download{display:inline-flex;align-items:center;min-height:44px;padding:10px 17px;background:#e8f1fc;color:#205ea4;font-weight:700;text-decoration:none;border-radius:11px}.links{display:flex;flex-wrap:wrap;gap:14px;font-size:14px}footer{color:#60758a;font-size:13px;line-height:1.6;margin:23px 0}@media(max-width:500px){header{padding:22px}article{padding:16px;grid-template-columns:44px minmax(0,1fr);gap:12px}.file-icon{width:44px;height:54px}.download{width:100%;justify-content:center}}</style></head><body><main><a href="/">← Retour à WeatherLab</a><header><small>IUT LITECH · TP-BDNS · GROUPE 5</small><h1>Documents de soutenance</h1><p>AHMADOU DJEÏNABOU<br>LIFANJO SEWA EPHRAIM<br>Année académique 2026-2027</p></header><article><span class="file-icon">DOCX</span><div><h2>Rapport Microsoft Word</h2><p>Document modifiable, couverture académique, sommaire, chapitres numérotés et références.</p><a class="download" href="/livrables/P05_Rapport_final.docx" download>Télécharger le Word</a></div></article><article><span class="file-icon pdf">PDF</span><div><h2>Rapport à imprimer</h2><p>Version PDF A4, typographie classique et résultats actualisés.</p><a class="download" href="/livrables/P05_Rapport_final.pdf" download>Télécharger le PDF</a></div></article><article><span class="file-icon ppt">PPTX</span><div><h2>Présentation PowerPoint</h2><p>12 diapositives modifiables en 16:9, schémas d’architecture, résultats, quorum et LWW.</p><a class="download" href="/livrables/P05_Presentation_final.pptx" download>Télécharger le PowerPoint</a></div></article><article><div><h2>Code et preuves</h2></div><div class="links"><a href="https://github.com/ephraimlifanjo/WeatherLab">Dépôt GitHub</a><a href="https://github.com/ephraimlifanjo/WeatherLab/actions/runs/46229697641">Preuves Cassandra</a><a href="/api/health">Diagnostic du site</a></div></article><footer>Résultats vérifiés au 1er décembre 2026 : 150 profils et 150 données météo externes stockées dans MongoDB. Les expériences Cassandra sont distinctes du mode public MongoDB. Le volume complet reste à vérifier.</footer></main></body></html>
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>WeatherLab · Dossier du projet P05</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5faf8;
+        color: #133648;
+        font:
+          17px/1.55 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 860px;
+        padding: 32px clamp(20px, 5vw, 55px);
+        margin: auto;
+      }
+      header,
+      section a,
+      nav {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      strong {
+        font-size: 22px;
+        letter-spacing: -0.8px;
+      }
+      b,
+      small {
+        color: #087253;
+      }
+      h1 {
+        font-size: clamp(36px, 7vw, 63px);
+        letter-spacing: -0.045em;
+        line-height: 1.1;
+        margin: 14px 0;
+      }
+      h2 {
+        font-size: 22px;
+        margin: 30px 0 10px;
+      }
+      a {
+        color: #185e9a;
+        font-weight: 650;
+        text-underline-offset: 4px;
+      }
+      p {
+        margin: 10px 0;
+        color: #486273;
+      }
+      small {
+        display: block;
+        margin-top: 52px;
+        font-weight: 700;
+        letter-spacing: 1px;
+      }
+      section a {
+        padding: 19px 0;
+        border-bottom: 1px solid #c3d9d2;
+        text-decoration: none;
+      }
+      section a:hover {
+        color: #087253;
+        text-decoration: underline;
+      }
+      span {
+        font-size: 15px;
+        font-weight: 500;
+        color: #476875;
+      }
+      nav {
+        margin-top: 26px;
+        justify-content: flex-start;
+        gap: 20px;
+      }
+      footer {
+        margin: 35px 0 0;
+        font-size: 14px;
+      }
+      code {
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>Weather<b>Lab</b></strong
+        ><a href="/">Accéder au site</a>
+      </header>
+      <small>IFT533 &nbsp; / &nbsp; GLO3 &nbsp; / &nbsp; PROJET P05</small>
+      <h1>Météo Adamaoua</h1>
+      <p>
+        DJEINABOU AHMADOU et EPHRAIM LIFANJO SEWA<br />Université de Ngaoundéré, IUT, année 2026-2027
+      </p>
+      <section>
+        <a href="/livrables/P05_Rapport_final.pdf">Rapport technique <span>PDF, 20 pages</span></a>
+        <a href="https://github.com/ephraimlifanjo/WeatherLab/archive/refs/heads/main.zip"
+          >Projet complet <span>ZIP du dépôt public</span></a
+        >
+        <a href="/explorer.html"
+          >Explorer une journée de mesures <span>150 stations, 43 200 relevés</span></a
+        >
+        <a href="https://github.com/ephraimlifanjo/WeatherLab/tree/main/evidence/2026-12-17"
+          >Consulter les résultats des tests <span>Comptages, quorum, index et topologie</span></a
+        >
+      </section>
+      <h2>Accès de démonstration</h2>
+      <p>Le compte observateur est prérempli. Sur l’écran d’accueil, cliquez sur « Se connecter ».</p>
+      <p><code>demo@weatherlab.test</code> &nbsp; / &nbsp; <code>WeatherLabDemo2026!</code></p>
+      <p>
+        Le laboratoire local utilise Apache Cassandra pour les relevés et MongoDB pour les fiches et les
+        alertes. Le site public indique son moteur actif dans le diagnostic. Les relevés P05 sont
+        simulés.
+      </p>
+      <nav>
+        <a href="/">Ouvrir WeatherLab</a><a href="/api/health">Diagnostic</a
+        ><a href="https://github.com/ephraimlifanjo/WeatherLab">Code source</a>
+      </nav>
+      <footer>
+        Projet universitaire de bases de données non structurées. Les valeurs de test ne constituent pas
+        des conseils agronomiques.
+      </footer>
+    </main>
+  </body>
+</html>

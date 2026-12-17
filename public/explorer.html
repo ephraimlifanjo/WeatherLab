@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>WeatherLab · Relevés du 16 décembre</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #102e40;
+        background: #f5f9f8;
+        font:
+          16px/1.5 'Segoe UI',
+          system-ui,
+          sans-serif;
+      }
+      main,
+      header {
+        width: min(1100px, 93%);
+        margin: auto;
+      }
+      header,
+      nav,
+      .row,
+      .controls,
+      .stats {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      header,
+      .row {
+        justify-content: space-between;
+      }
+      header {
+        padding: 20px 0;
+        border-bottom: 1px solid #c9dfda;
+      }
+      header strong {
+        font-size: 22px;
+        letter-spacing: -1px;
+      }
+      header b,
+      small {
+        color: #087452;
+      }
+      a {
+        font-weight: 650;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        color: #12599b;
+      }
+      small {
+        letter-spacing: 1.2px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(30px, 4vw, 46px);
+        letter-spacing: -0.045em;
+        line-height: 1.12;
+        margin: 8px 0;
+      }
+      h2 {
+        font-size: 22px;
+        letter-spacing: -0.6px;
+      }
+      p {
+        color: #486273;
+      }
+      .intro {
+        margin: 26px 0 19px;
+      }
+      .controls {
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+      label {
+        font-size: 14px;
+        font-weight: 600;
+        flex: 1;
+      }
+      select,
+      button {
+        display: block;
+        border: 1px solid #bdd4d0;
+        border-radius: 8px;
+        padding: 11px;
+        width: 100%;
+        font: 16px inherit;
+        color: inherit;
+        background: white;
+        font-size: 16px;
+        margin-top: 5px;
+      }
+      button {
+        background: #096b52;
+        color: white;
+        font-weight: bold;
+        width: auto;
+        border: 0;
+        cursor: pointer;
+        padding: 13px 20px;
+      }
+      button:hover {
+        background: #074e40;
+      }
+      section {
+        border: 1px solid #d7e6e4;
+        background: white;
+        border-radius: 15px;
+        padding: 20px 26px;
+        margin-bottom: 20px;
+        box-shadow: 0 5px 14px #133d4b06;
+      }
+      .stats {
+        margin: 16px 0 6px;
+        gap: 4px 32px;
+      }
+      .stats span {
+        color: #4e6573;
+        font-size: 14px;
+      }
+      .stats strong {
+        color: #123549;
+        display: block;
+        font-variant-numeric: tabular-nums;
+        font-size: 25px;
+      }
+      canvas {
+        width: 100%;
+        display: block;
+        height: 235px;
+        touch-action: pan-y;
+      }
+      input {
+        width: 100%;
+        accent-color: #087452;
+      }
+      .mini {
+        font-size: 14px;
+      }
+      #reading {
+        font-weight: 650;
+        color: #125d93;
+      }
+      .scroll {
+        overflow: auto;
+        max-height: 305px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+      }
+      td,
+      th {
+        border-bottom: 1px solid #e7eeed;
+        padding: 10px;
+        text-align: right;
+        white-space: nowrap;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      th {
+        position: sticky;
+        top: 0;
+        background: #edf6f3;
+      }
+      tr[aria-current] {
+        background: #dcf3eb;
+      }
+      footer {
+        color: #446071;
+        padding: 2px 0 32px;
+      }
+      @media (max-width: 680px) {
+        .controls {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+        }
+        label {
+          min-width: 0;
+        }
+        label:first-child {
+          grid-column: 1/-1;
+        }
+        section {
+          padding: 15px;
+        }
+        nav {
+          font-size: 14px;
+          gap: 14px;
+        }
+        header,
+        .row {
+          gap: 8px;
+        }
+        .stats {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .stats strong {
+          font-size: 21px;
+        }
+        canvas {
+          height: 200px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Weather<b>Lab</b></strong>
+      <nav>
+        <a href="https://weatherlab-theta.vercel.app/">Application</a
+        ><a href="https://weatherlab-theta.vercel.app/livrables.html">Rapport et présentation</a
+        ><a href="https://github.com/ephraimlifanjo/WeatherLab">Code</a>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <small>Adamaoua &nbsp; / &nbsp; 16 décembre 2026 en UTC</small>
+        <h1>Une journée sur 150 stations</h1>
+        <p>
+          43 200 relevés simulés, extraits de Cassandra avec les coordonnées de MongoDB. Cette copie
+          fonctionne hors connexion.
+        </p>
+      </div>
+      <div class="controls">
+        <label>Station<select id="station"></select></label>
+        <label
+          >Mesure<select id="metric">
+            <option>Température</option>
+            <option>Humidité</option>
+            <option selected>Pluie</option>
+            <option>Vent</option>
+          </select></label
+        >
+        <button id="csv">Exporter en CSV</button>
+      </div>
+      <section>
+        <div class="row">
+          <h2 id="title"></h2>
+          <p id="coords" class="mini"></p>
+        </div>
+        <div class="stats" id="stats"></div>
+        <canvas
+          aria-label="Courbe du jour. Toutes les valeurs sont disponibles dans le tableau suivant."
+        ></canvas>
+        <input
+          id="slot"
+          aria-label="Heure du relevé, par pas de cinq minutes"
+          type="range"
+          min="0"
+          max="287"
+          value="144"
+        />
+        <div class="row">
+          <p id="reading" aria-live="polite"></p>
+          <p class="mini">Déplacez le curseur pour changer d’heure.</p>
+        </div>
+      </section>
+      <section>
+        <h2>Les 288 relevés de la station</h2>
+        <p class="mini">La pluie correspond à chaque intervalle de cinq minutes.</p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Heure UTC</th>
+                <th>Temp. (°C)</th>
+                <th>Humidité (%)</th>
+                <th>Pluie (mm)</th>
+                <th>Vent (km/h)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <footer>
+        Projet P05, IFT533, GLO3. DJEINABOU AHMADOU et EPHRAIM LIFANJO SEWA. Les emplacements et les
+        mesures sont fictifs.
+      </footer>
+    </main>
+    <script src="observations.js"></script>
+    <script>
+      'use strict';
+      const $ = (s) => document.querySelector(s),
+        stations = window.P05_SNAPSHOT.stations;
+      const choose = $('#station'),
+        metric = $('#metric'),
+        slot = $('#slot'),
+        canvas = $('canvas'),
+        body = $('tbody');
+      const units = ['°C', '%', 'mm', 'km/h'],
+        fmt = (n) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+      const time = (i) =>
+        [Math.floor(i / 12), (i % 12) * 5].map((x) => String(x).padStart(2, '0')).join(':');
+      stations.forEach((s) =>
+        choose.add(new Option(s.id + '   ' + s.place + ' / ' + s.department, s.id)),
+      );
+      choose.value = 'STA002';
+      let current;
+      function plot() {
+        const k = metric.selectedIndex,
+          i = +slot.value,
+          values = current.series.map((row) => row[k]);
+        const w = canvas.clientWidth,
+          h = canvas.clientHeight,
+          dpr = window.devicePixelRatio || 1;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        const c = canvas.getContext('2d');
+        c.scale(dpr, dpr);
+        const lo = k === 0 ? Math.floor(Math.min(...values) / 5) * 5 : 0;
+        const hi = Math.max(lo + 1, Math.ceil(Math.max(...values) / 5) * 5);
+        const X = (j) => 45 + ((w - 68) * j) / 287,
+          Y = (n) => h - 35 - ((h - 64) * (n - lo)) / (hi - lo);
+        c.font = '13px system-ui';
+        c.fillStyle = '#455c67';
+        c.fillText(units[k], 4, 16);
+        for (let j = 0; j <= 4; j++) {
+          const n = lo + ((hi - lo) * j) / 4;
+          c.beginPath();
+          c.moveTo(43, Y(n));
+          c.lineTo(w - 20, Y(n));
+          c.strokeStyle = '#dfebe7';
+          c.stroke();
+          c.fillText(fmt(n), 4, Y(n) + 4);
+        }
+        c.textAlign = 'center';
+        for (const j of [0, 72, 144, 216, 287]) c.fillText(time(j), X(j), h - 10);
+        c.strokeStyle = k === 2 ? '#1268ad' : '#00745c';
+        c.lineWidth = 2;
+        c.beginPath();
+        values.forEach((v, j) => {
+          if (k === 2) c.moveTo(X(j), Y(0));
+          c.lineTo(X(j), Y(v));
+        });
+        c.stroke();
+        c.beginPath();
+        c.moveTo(X(i), 20);
+        c.lineTo(X(i), h - 35);
+        c.strokeStyle = '#78989a';
+        c.lineWidth = 1;
+        c.stroke();
+        c.beginPath();
+        c.arc(X(i), Y(values[i]), 5, 0, 2 * Math.PI);
+        c.fillStyle = '#073a52';
+        c.fill();
+        $('#reading').textContent =
+          time(i) +
+          ' UTC   /   ' +
+          metric.selectedOptions[0].text +
+          '   ' +
+          fmt(values[i]) +
+          ' ' +
+          units[k];
+        body.querySelector('[aria-current]')?.removeAttribute('aria-current');
+        body.rows[i]?.setAttribute('aria-current', 'true');
+      }
+      function refresh() {
+        current = stations[choose.selectedIndex];
+        $('#title').textContent = current.place + ' / ' + current.id;
+        $('#coords').textContent = current.position[1] + '° N, ' + current.position[0] + '° E';
+        const s = current.series;
+        $('#stats').replaceChildren();
+        for (const [label, value] of [
+          ['T° moyenne', fmt(current.temp) + ' °C'],
+          ['Cumul de pluie', fmt(current.rain) + ' mm'],
+          ['Vent maximal', fmt(Math.max(...s.map((x) => x[3]))) + ' km/h'],
+          ['Couverture', s.length + ' / 288'],
+        ]) {
+          const n = document.createElement('span'),
+            v = document.createElement('strong');
+          v.textContent = value;
+          n.append(label, v);
+          $('#stats').append(n);
+        }
+        body.replaceChildren();
+        s.forEach((row, i) => {
+          const r = body.insertRow();
+          [time(i), ...row.map(fmt)].forEach((v) => {
+            r.insertCell().textContent = v;
+          });
+        });
+        plot();
+      }
+      canvas.onpointerdown = (e) => {
+        slot.value = Math.round((287 * (e.offsetX - 45)) / (canvas.clientWidth - 68));
+        plot();
+      };
+      choose.onchange = refresh;
+      metric.onchange = slot.oninput = window.onresize = plot;
+      $('#csv').onclick = () => {
+        const rows = [
+          'station;utc;temperature_C;humidite_pct;pluie_mm;vent_kmh',
+          ...current.series.map((row, i) =>
+            [current.id, window.P05_SNAPSHOT.day + 'T' + time(i) + ':00Z', ...row].join(';'),
+          ),
+        ];
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([rows.join('\r\n')], { type: 'text/csv' }));
+        link.download = current.id + '-2026-12-16.csv';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      };
+      refresh();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1 @@
+{"phase":"two-down","utc":"2026-12-17T09:46:07.832Z","rf":3,"consistency":"LOCAL_QUORUM","read":"UnavailableException","write":"UnavailableException"}

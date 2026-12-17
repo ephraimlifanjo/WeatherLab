@@ -1,0 +1,234 @@
+{
+  "from": "2026-09-18T00:00:00.000Z",
+  "to": "2026-12-17T00:00:00.000Z",
+  "example": {
+    "STA001": {
+      "total": [
+        {
+          "_id": {
+            "stationId": "STA001",
+            "source": "simulated"
+          },
+          "count": 25920,
+          "rainfallMm": 0,
+          "temperatureC": 22.212754629629693,
+          "temperatureCCount": 25920,
+          "temperatureCMin": 13,
+          "temperatureCMax": 31.4,
+          "humidityPct": 69.99826388888889,
+          "humidityPctCount": 25920,
+          "humidityPctMin": 45,
+          "humidityPctMax": 95,
+          "precipitationMm": 0,
+          "precipitationMmCount": 25920,
+          "precipitationMmMin": 0,
+          "precipitationMmMax": 0,
+          "windSpeedKmh": 15.117476851851851,
+          "windSpeedKmhCount": 25920,
+          "windSpeedKmhMin": 0,
+          "windSpeedKmhMax": 30,
+          "windDirectionDeg": null,
+          "windDirectionDegCount": 0,
+          "windDirectionDegMin": null,
+          "windDirectionDegMax": null,
+          "pressureHpa": null,
+          "pressureHpaCount": 0,
+          "pressureHpaMin": null,
+          "pressureHpaMax": null
+        }
+      ],
+      "november": [
+        {
+          "_id": {
+            "stationId": "STA001",
+            "source": "simulated"
+          },
+          "count": 8640,
+          "rainfallMm": 0,
+          "temperatureC": 22.213796296296394,
+          "temperatureCCount": 8640,
+          "temperatureCMin": 13,
+          "temperatureCMax": 31.4,
+          "humidityPct": 70.0199074074074,
+          "humidityPctCount": 8640,
+          "humidityPctMin": 45,
+          "humidityPctMax": 95,
+          "precipitationMm": 0,
+          "precipitationMmCount": 8640,
+          "precipitationMmMin": 0,
+          "precipitationMmMax": 0,
+          "windSpeedKmh": 15.150694444444444,
+          "windSpeedKmhCount": 8640,
+          "windSpeedKmhMin": 0,
+          "windSpeedKmhMax": 30,
+          "windDirectionDeg": null,
+          "windDirectionDegCount": 0,
+          "windDirectionDegMin": null,
+          "windDirectionDegMax": null,
+          "pressureHpa": null,
+          "pressureHpaCount": 0,
+          "pressureHpaMin": null,
+          "pressureHpaMax": null
+        }
+      ],
+      "week": [
+        {
+          "day": "2026-12-10",
+          "count": 2016,
+          "averageTemperature": 22.218204365079362,
+          "rainfallMm": 0
+        },
+        {
+          "day": "2026-12-11",
+          "count": 2016,
+          "averageTemperature": 22.22688492063492,
+          "rainfallMm": 0
+        },
+        {
+          "day": "2026-12-12",
+          "count": 2016,
+          "averageTemperature": 22.211408730158727,
+          "rainfallMm": 0
+        },
+        {
+          "day": "2026-12-13",
+          "count": 2016,
+          "averageTemperature": 22.214980158730157,
+          "rainfallMm": 0
+        },
+        {
+          "day": "2026-12-14",
+          "count": 2016,
+          "averageTemperature": 22.210962301587305,
+          "rainfallMm": 0
+        },
+        {
+          "day": "2026-12-15",
+          "count": 2016,
+          "averageTemperature": 22.174900793650796,
+          "rainfallMm": 0
+        },
+        {
+          "day": "2026-12-16",
+          "count": 2016,
+          "averageTemperature": 22.17991071428572,
+          "rainfallMm": 0
+        }
+      ]
+    },
+    "STA002": {
+      "total": [
+        {
+          "_id": {
+            "stationId": "STA002",
+            "source": "simulated"
+          },
+          "count": 25920,
+          "rainfallMm": 5689.199999999997,
+          "temperatureC": 22.207322530864335,
+          "temperatureCCount": 25920,
+          "temperatureCMin": 13,
+          "temperatureCMax": 31.4,
+          "humidityPct": 69.90829475308642,
+          "humidityPctCount": 25920,
+          "humidityPctMin": 45,
+          "humidityPctMax": 95,
+          "precipitationMm": 0.21949074074074063,
+          "precipitationMmCount": 25920,
+          "precipitationMmMin": 0,
+          "precipitationMmMax": 18,
+          "windSpeedKmh": 14.929166666666667,
+          "windSpeedKmhCount": 25920,
+          "windSpeedKmhMin": 0,
+          "windSpeedKmhMax": 30,
+          "windDirectionDeg": null,
+          "windDirectionDegCount": 0,
+          "windDirectionDegMin": null,
+          "windDirectionDegMax": null,
+          "pressureHpa": null,
+          "pressureHpaCount": 0,
+          "pressureHpaMin": null,
+          "pressureHpaMax": null
+        }
+      ],
+      "november": [
+        {
+          "_id": {
+            "stationId": "STA002",
+            "source": "simulated"
+          },
+          "count": 8640,
+          "rainfallMm": 1896.7999999999993,
+          "temperatureC": 22.194317129629628,
+          "temperatureCCount": 8640,
+          "temperatureCMin": 13,
+          "temperatureCMax": 31.4,
+          "humidityPct": 70.0650462962963,
+          "humidityPctCount": 8640,
+          "humidityPctMin": 45,
+          "humidityPctMax": 95,
+          "precipitationMm": 0.21953703703703695,
+          "precipitationMmCount": 8640,
+          "precipitationMmMin": 0,
+          "precipitationMmMax": 18,
+          "windSpeedKmh": 14.944560185185185,
+          "windSpeedKmhCount": 8640,
+          "windSpeedKmhMin": 0,
+          "windSpeedKmhMax": 30,
+          "windDirectionDeg": null,
+          "windDirectionDegCount": 0,
+          "windDirectionDegMin": null,
+          "windDirectionDegMax": null,
+          "pressureHpa": null,
+          "pressureHpaCount": 0,
+          "pressureHpaMin": null,
+          "pressureHpaMax": null
+        }
+      ],
+      "week": [
+        {
+          "day": "2026-12-10",
+          "count": 2016,
+          "averageTemperature": 22.28849206349206,
+          "rainfallMm": 395.4
+        },
+        {
+          "day": "2026-12-11",
+          "count": 2016,
+          "averageTemperature": 22.281448412698413,
+          "rainfallMm": 435.2
+        },
+        {
+          "day": "2026-12-12",
+          "count": 2016,
+          "averageTemperature": 22.26671626984127,
+          "rainfallMm": 477.90000000000003
+        },
+        {
+          "day": "2026-12-13",
+          "count": 2016,
+          "averageTemperature": 22.233978174603177,
+          "rainfallMm": 501.9
+        },
+        {
+          "day": "2026-12-14",
+          "count": 2016,
+          "averageTemperature": 22.210615079365077,
+          "rainfallMm": 490.2
+        },
+        {
+          "day": "2026-12-15",
+          "count": 2016,
+          "averageTemperature": 22.208184523809525,
+          "rainfallMm": 481.59999999999997
+        },
+        {
+          "day": "2026-12-16",
+          "count": 2016,
+          "averageTemperature": 22.209027777777777,
+          "rainfallMm": 509.3
+        }
+      ]
+    }
+  }
+}

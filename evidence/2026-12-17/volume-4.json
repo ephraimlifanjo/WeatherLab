@@ -1,0 +1,1061 @@
+{
+  "from": "2026-09-18T00:00:00.000Z",
+  "to": "2026-12-17T00:00:00.000Z",
+  "days": 90,
+  "actual": 3888000,
+  "expected": 3888000,
+  "stations": 150,
+  "complete": true,
+  "counts": [
+    {
+      "stationId": "STA001",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA002",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA003",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA004",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA005",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA006",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA007",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA008",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA009",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA010",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA011",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA012",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA013",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA014",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA015",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA016",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA017",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA018",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA019",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA020",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA021",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA022",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA023",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA024",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA025",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA026",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA027",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA028",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA029",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA030",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA031",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA032",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA033",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA034",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA035",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA036",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA037",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA038",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA039",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA040",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA041",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA042",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA043",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA044",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA045",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA046",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA047",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA048",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA049",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA050",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA051",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA052",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA053",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA054",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA055",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA056",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA057",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA058",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA059",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA060",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA061",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA062",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA063",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA064",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA065",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA066",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA067",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA068",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA069",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA070",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA071",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA072",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA073",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA074",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA075",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA076",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA077",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA078",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA079",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA080",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA081",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA082",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA083",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA084",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA085",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA086",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA087",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA088",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA089",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA090",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA091",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA092",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA093",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA094",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA095",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA096",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA097",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA098",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA099",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA100",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA101",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA102",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA103",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA104",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA105",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA106",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA107",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA108",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA109",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA110",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA111",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA112",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA113",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA114",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA115",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA116",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA117",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA118",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA119",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA120",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA121",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA122",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA123",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA124",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA125",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA126",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA127",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA128",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA129",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA130",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA131",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA132",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA133",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA134",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA135",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA136",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA137",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA138",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA139",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA140",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA141",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA142",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA143",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA144",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA145",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA146",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA147",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA148",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA149",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    },
+    {
+      "stationId": "STA150",
+      "count": 25920,
+      "gaps": 0,
+      "incorrect": 0,
+      "read": 25920
+    }
+  ]
+}

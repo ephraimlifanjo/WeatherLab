@@ -1,0 +1,63 @@
+{
+  "version": "7.0.14",
+  "profiles": 150,
+  "repeat": 31,
+  "tests": [
+    {
+      "name": "department",
+      "filter": {
+        "department": "Vina",
+        "status": "active"
+      },
+      "keys": {
+        "department": 1,
+        "status": 1
+      },
+      "before": {
+        "plan": "COLLSCAN",
+        "docs": 150,
+        "keys": 0,
+        "returned": 30,
+        "serverMs": 0,
+        "medianMs": 3.774,
+        "p95Ms": 10.834
+      },
+      "after": {
+        "plan": "IXSCAN",
+        "docs": 30,
+        "keys": 30,
+        "returned": 30,
+        "serverMs": 4,
+        "medianMs": 2.816,
+        "p95Ms": 5.314
+      }
+    },
+    {
+      "name": "locality",
+      "filter": {
+        "locality": "Meiganga"
+      },
+      "keys": {
+        "locality": 1
+      },
+      "before": {
+        "plan": "COLLSCAN",
+        "docs": 150,
+        "keys": 0,
+        "returned": 30,
+        "serverMs": 0,
+        "medianMs": 2.235,
+        "p95Ms": 5.592
+      },
+      "after": {
+        "plan": "IXSCAN",
+        "docs": 30,
+        "keys": 30,
+        "returned": 30,
+        "serverMs": 3,
+        "medianMs": 1.804,
+        "p95Ms": 3.392
+      }
+    }
+  ]
+}

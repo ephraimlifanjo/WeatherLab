@@ -1,6 +1,6 @@
 {
   "name": "weatherlab",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
   "description": "P05 distributed weather stations: Cassandra + MongoDB",
   "main": "server.js",
@@ -11,18 +11,20 @@
     "start": "npm run build && node server.js",
     "dev": "npm run build && node --watch server.js",
     "test": "node --test tests/*.test.js",
-    "db:up": "docker compose -f docker-compose.p05.yml up -d mongo cassandra1 cassandra2 cassandra3 app",
+    "db:up": "docker compose -f docker-compose.p05.yml up -d --build --wait app",
     "db:down": "docker compose -f docker-compose.p05.yml --profile scale --profile simulate down",
     "db:logs": "docker compose -f docker-compose.p05.yml logs -f",
     "init": "node scripts/p05-init.js",
     "build": "node scripts/p05-build.js && npm run build:livrables",
     "test:integration": "node --test tests/p05-distributed-integration.test.js",
-    "benchmark": "node scripts/p05-seed-volume.js --days=1 --confirm-simulated",
+    "benchmark": "node scripts/p05-benchmark.js",
     "postinstall": "npm run build",
     "seed:volume": "node scripts/p05-seed-volume.js",
     "simulate": "node scripts/p05-simulator.js",
     "verify:volume": "node scripts/p05-verify-volume.js",
-    "build:livrables": "node scripts/p05-deliverables.js"
+    "build:livrables": "node scripts/p05-deliverables.js",
+    "load:demo": "node scripts/load.js",
+    "check:api": "node scripts/check-api.js"
   },
   "dependencies": {
     "cassandra-driver": "^4.8.0",
@@ -33,8 +35,7 @@
     "react-dom": "^18.3.1",
     "chart.js": "^4.4.9",
     "leaflet": "^1.9.4",
-    "esbuild": "^0.25.0",
-    "pptxgenjs": "4.0.0",
-    "jszip": "^3.10.1"
-  }
+    "esbuild": "^0.25.0"
+  },
+  "license": "MIT"
 }

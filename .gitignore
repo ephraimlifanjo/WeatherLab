@@ -10,3 +10,8 @@ coverage/
 /public/p05.js
 /public/p05.css
 /public/p05-assets/
+
+/public/livrables/
+/evidence/*.txt
+/evidence/*.json
+/evidence/*.log

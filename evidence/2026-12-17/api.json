@@ -1,0 +1,106 @@
+{
+  "utc": "2026-12-17T09:55:45.708Z",
+  "calls": [
+    {
+      "route": "health",
+      "status": 200
+    },
+    {
+      "route": "stations",
+      "status": 401
+    },
+    {
+      "route": "auth/login",
+      "status": 200
+    },
+    {
+      "route": "stations",
+      "status": 200,
+      "rows": 150
+    },
+    {
+      "route": "p05/q1?stationId=STA001&day=2026-12-17&source=simulated",
+      "status": 200,
+      "rows": 2
+    },
+    {
+      "route": "p05/q2?department=Vina",
+      "status": 200,
+      "rows": 30
+    },
+    {
+      "route": "p05/q3?stationId=STA001&month=2026-12&source=simulated",
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "route": "p05/q4",
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "route": "p05/q5",
+      "status": 200,
+      "rows": 0
+    },
+    {
+      "route": "p05/q6?stationId=STA001&month=2026-12&source=simulated",
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "route": "p05/q7",
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "route": "p05/q8?stationId=STA001",
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "route": "stations/near?lon=13.5833&lat=7.3167&km=2",
+      "status": 200,
+      "rows": 3
+    },
+    {
+      "route": "stations/near?lon=500&lat=7",
+      "status": 400
+    },
+    {
+      "route": "p05/q1?stationId=STA001&day=2026-02-30",
+      "status": 400
+    },
+    {
+      "route": "p05/q8?stationId=ABSENT",
+      "status": 404
+    },
+    {
+      "route": "p05/lww",
+      "status": 403
+    },
+    {
+      "route": "users",
+      "status": 403
+    },
+    {
+      "route": "p05/topology",
+      "status": 200
+    },
+    {
+      "route": "auth/logout",
+      "status": 200
+    },
+    {
+      "route": "auth/me",
+      "status": 401
+    }
+  ],
+  "health": {
+    "service": "P05 Adamaoua Weather",
+    "mongo": "connected",
+    "cassandra": "connected",
+    "measurementMode": "cassandra",
+    "nodes": 4
+  }
+}

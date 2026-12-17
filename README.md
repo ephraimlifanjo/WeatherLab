@@ -1,46 +1,46 @@
-# P05 – Météo Adamaoua | Cassandra + MongoDB
+# WeatherLab – Météo Adamaoua, P05
 
-Projet TP-BDNS, IUT Litech 2026–2027, groupe 5. Exigences finales de l'enseignant : 150 stations, mesures toutes les 5 minutes, 3 mois, Q1–Q5, cluster à trois nœuds puis quatre, hachage cohérent, quorum et LWW. Les données sont simulées, pas des observations physiques.
+**DJEINABOU AHMADOU et EPHRAIM LIFANJO SEWA**  
+Université de Ngaoundéré, IUT, GLO3, IFT533, 2026–2027.
 
-## Démarrage local (Windows Docker Desktop / Linux)
-Node 20+ dans le conteneur. Copier .env.example vers .env et renseigner P05_ADMIN_EMAIL et P05_ADMIN_PASSWORD (12 caractères min.). Ne jamais publier .env.
-```sh
-docker compose -f docker-compose.p05.yml up -d --build --wait mongo cassandra1 cassandra2 cassandra3 app
-docker compose -f docker-compose.p05.yml exec app npm run init -- --demo
-docker compose -f docker-compose.p05.yml exec app npm run seed:volume -- --confirm-simulated --days=1
+[Site](https://weatherlab-theta.vercel.app/) · [Documents](https://weatherlab-theta.vercel.app/livrables.html) · [Données hors ligne](https://weatherlab-theta.vercel.app/explorer.html) · [Résultats](evidence/2026-12-17)
+
+## Trois façons de tester
+
+- **Sans installation**. Extraire tout le ZIP et ouvrir **OUVRIR.html**. Filtrer les 150 stations sur une journée de 43 200 relevés, changer la mesure, déplacer le curseur et télécharger un CSV. L'extrait de Cassandra et MongoDB est figé au 16 décembre 2026.
+- **En ligne**. Cliquer sur « Se connecter » avec le compte observateur prérempli `demo@weatherlab.test` et `WeatherLabDemo2026!`. Voir [le diagnostic](https://weatherlab-theta.vercel.app/api/health). Le site public utilise MongoDB pour la démonstration quand aucun cluster distant n’est configuré. Il actualise la simulation à la demande, avec sept stations volontairement en retard de deux heures. Les nouvelles lignes de démonstration expirent après 14 jours. Les modèles météo externes sont affichés à part.
+- **Laboratoire complet**. Docker Desktop en mode Linux ou Docker Engine avec Compose v2.24 ou plus récent, 8 Go de RAM disponibles conseillés, 10 Go de disque libre et Internet au premier démarrage. Les quatre nœuds tournent sur une seule machine. Les conteneurs de bases n’exposent aucun port à l’hôte.
+
+### Démarrage
+
+Sous Windows, double-cliquer sur **DEMARRER.cmd** pour 24 h ou **VOLUME_90_JOURS.cmd** pour les trois mois. Sur Linux, macOS ou Git Bash, exécuter les commandes suivantes depuis le dossier extrait. Pour un démarrage rapide remplacer 90 par 1.
+
+```bash
+bash scripts/demo.sh 90
 ```
-Ouvrir http://localhost:3000. Pour des mesures périodiques en temps réel :
-```sh
-docker compose -f docker-compose.p05.yml --profile simulate up -d simulator
+
+Le lanceur génère les secrets privés dans `.env`, attend MongoDB et les trois nœuds Cassandra, applique le schéma, crée les utilisateurs, charge et relit les lignes. Il exécute les tests, mesure deux index et lance le simulateur. Conserver le même .env pour redémarrer les volumes et ne jamais l’envoyer. La première initialisation prend plusieurs minutes. Ouvrir http://localhost:3000 et garder le compte prérempli. Pour les opérations d’administration locales, les deux premières lignes de .env donnent le compte privé. Les seuils sont pédagogiques.
+
+### Démonstration distribuée
+
+Sur le laboratoire local à trois nœuds, les quatre commandes suivantes complètent le démarrage. Git Bash convient sous Windows. Arrêter le simulateur avant tout rechargement ou test de panne. Le quatrième nœud doit rester arrêté jusqu’au test de répartition.
+
+```bash
+docker compose -f docker-compose.p05.yml --profile simulate stop simulator
+docker compose -f docker-compose.p05.yml exec -T -e P05_DISTRIBUTED_TEST=1 app npm run test:integration
+bash scripts/p05-quorum-demo.sh
+bash scripts/p05-cluster-demo.sh
 ```
-Le simulateur produit une mesure par station active simulée à chaque créneau de cinq minutes et effectue les contrôles périodiques de silence/sécheresse. Les intervalles manqués ne sont pas inventés. Le générateur historique et le simulateur sont à séquencer pour éviter les écritures concurrentes.
 
-## Volume demandé
-Utiliser un même horodatage de fin UTC, aligné sur cinq minutes, passé et fixe. Exemple à adapter à la date de démo :
-```sh
-docker compose -f docker-compose.p05.yml exec app npm run seed:volume -- --confirm-simulated --days=90 --end=2026-11-29T00:00:00Z
-docker compose -f docker-compose.p05.yml exec app npm run verify:volume -- --days=90 --end=2026-11-29T00:00:00Z
-```
-Attendu : 3 888 000 lignes uniques (150 × 90 × 288), hors autres périodes. Le second script compte les lignes Cassandra réelles dans l'intervalle. Ne pas présenter l'attendu comme un résultat mesuré.
+Le premier script de panne arrête le nœud 3 puis le 2 et les redémarre. Il garde la session autorisée pendant l’essai en allongeant les caches locaux de droits puis rétablit 2 secondes. Le second ajoute le nœud 4. Pour reprendre le simulateur, utiliser `docker compose -f docker-compose.p05.yml --profile simulate up -d --no-deps simulator`. Pour arrêter sans perte, exécuter `docker compose -f docker-compose.p05.yml --profile scale --profile simulate down`. Conserver les volumes.
 
-## Soutenance
-1. Tableau de bord : sélectionner station et mois. Onglet Labo P05 : Q1–Q5, moyennes glissantes, alertes par département, topologie, USING TIMESTAMP.
-2. Tests : npm test ; test réel sur lab isolé : docker compose -f docker-compose.p05.yml exec -e P05_DISTRIBUTED_TEST=1 app npm run test:integration (avant les écritures historiques, trois nœuds).
-3. Depuis Bash/Git Bash, avec les trois nœuds opérationnels : bash scripts/p05-quorum-demo.sh. Ce test arrête temporairement deux nœuds du **lab local**, puis les redémarre. Attendre trois UN avant l'étape suivante.
-4. bash scripts/p05-cluster-demo.sh. Observe et capture nodetool status et ring avant/après ajout du quatrième. RF reste 3. Preuves dans evidence/.
-5. LWW : lancer l'expérience dans Labo P05 ; utiliser les valeurs et timestamps retournés par la vraie base.
-6. Workflow GitHub manuel « P05 distributed lab (real Cassandra) » pour lancer les tests réels et récupérer les preuves, volume complet optionnel. Aucun résultat non exécuté n'est annoncé.
+### Vérifications et dépannage
 
-## Déploiement public
-MongoDB Atlas : projet WeatherLab P05, base meteo_adamaoua, 150 profils de démonstration. Cassandra doit être accessible par un endpoint réel sécurisé depuis le serveur (Vercel ne peut pas héberger un cluster Cassandra persistant). Configurer MONGODB_URI, CASSANDRA_CONTACT_POINTS, CASSANDRA_DATACENTER, CASSANDRA_KEYSPACE, auth/TLS si nécessaire, ou Secure Connect Bundle; initialiser le schéma via CASSANDRA_INIT_SCHEMA=true uniquement pour un environnement où la création est autorisée. Vérifier /api/health pour les DEUX bases. Pour une preuve physique de trois puis quatre nœuds, utiliser Docker ou de vraies VM plutôt qu'un service géré masquant la topologie. Le worker périodique doit fonctionner sur une machine persistante. Un déploiement frontend réussi ne prouve pas une connexion DB.
+- Depuis la copie extraite, `node scripts/verify-evidence.js` vérifie les résultats archivés sans connexion aux bases. Les sorties d’une nouvelle démonstration sont placées à la racine de evidence/.
+- Avec Docker en marche, `docker compose -f docker-compose.p05.yml exec -T app npm run check:api` teste la session, les huit accès, le voisinage et les refus de droits. Le script suppose que la simulation a chargé les profils P05.
+- Le chargement indique sa fin UTC exclusive. Utiliser cette même borne dans `docker compose -f docker-compose.p05.yml exec -T app npm run verify:volume -- --days=90 --end=2026-12-17T00:00:00Z` si c’est la période choisie. Pour reproduire exactement le rapport, utiliser `npm run load:demo -- --days=90 --end=2026-12-17T00:00:00Z` dans le conteneur app.
+- Consulter `docker compose -f docker-compose.p05.yml logs --tail 60` en cas de démarrage incomplet. Si 3000 est occupé, modifier uniquement le port de gauche dans la section app. La carte et les prévisions externes requièrent une connexion Internet.
+- Installation Node seule avec bases déjà provisionnées et .env adapté. Node 22+, `npm ci`, `npm run init -- --demo` sur un laboratoire neuf puis `npm start`. L’API ne crée les tables que si CASSANDRA_INIT_SCHEMA=true. Les droits usuels du rôle p05 sont limités à SELECT et MODIFY.
+- Le générateur livre des observations fictives. Les valeurs, stations et seuils ne constituent pas des conseils agricoles.
 
-Détails : docs/P05-IMPLEMENTATION.md. Le code précédent MongoDB-only est remplacé par le modèle polyglotte. 
-
-## Livrables
-Les documents PDF et PowerPoint sont générés par `npm run build:livrables` dans `public/livrables/`, à partir du générateur reproductible `scripts/p05-deliverables.js`. La page `/livrables.html` permet leur téléchargement sans authentification ni connexion aux bases. Preuves du premier laboratoire réel : https://github.com/ephraimlifanjo/WeatherLab/actions/runs/46229697641. Le workflow intégral de volume a été lancé séparément.
-
-### Démonstration web sur Vercel
-En l’absence de configuration Cassandra distante, le serveur web utilise MongoDB Atlas pour les mesures dans la collection `demo_measurements`. Il initialise les dernières mesures des 150 stations simulées et jusqu’à sept jours d’historique à pas de cinq minutes à la première consultation d’une station. Ces observations sont explicitement simulées. Les requêtes et l'expérience de résolution par horodatage utilisent alors MongoDB, et `/api/health` indique `measurementMode: mongodb` et Cassandra indisponible. Cette démonstration ne constitue ni un test Cassandra ni une preuve du volume de trois mois. Les expériences Cassandra authentiques restent disponibles avec Docker et les scripts décrits ci-dessus.
-
-### Météo externe
-L’onglet Météo réelle utilise les API Open-Meteo Forecast et Historical Weather, avec MET Norway Locationforecast comme secours pour le point sélectionné. Le serveur sauvegarde les estimations courantes et historiques dans `weather_api_records` et les prévisions dans `weather_api_latest` (cache 30 minutes au minimum). Les archives de 90 jours sont importées à la demande, à résolution horaire; elles ne constituent pas des mesures physiques à 5 minutes. Les 150 profils P05 restent des emplacements de démonstration. Les données météo externes et les mesures de simulation sont séparées; les sources et dates sont affichées. Attribution : Open-Meteo CC BY 4.0 et MET Norway.
+[API et essais](docs/P05-IMPLEMENTATION.md) · [Modèle](docs/modele/README.md) · [Rapport](docs/rapport/P05_Rapport.pdf) · Présentation fournie séparément · [Licence MIT](LICENSE)

@@ -1,0 +1,1 @@
+{"phase":"healthy","utc":"2026-12-17T09:45:18.600Z","rf":3,"consistency":"LOCAL_QUORUM","attempted":60,"confirmedPairs":60,"errors":{},"medianMs":2.967,"p95Ms":8.356}

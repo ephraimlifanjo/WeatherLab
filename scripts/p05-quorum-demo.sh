@@ -1,30 +1,40 @@
 #!/usr/bin/env bash
+# Use only on the dedicated local 3-node Compose project.
 set -euo pipefail
-# Dedicated local lab only. Run with exactly three UN nodes before adding node 4.
+cd "$(dirname "$0")/.."
 dc=(docker compose -f docker-compose.p05.yml)
 mkdir -p evidence
-"${dc[@]}" exec -T cassandra1 nodetool status p05_weather > evidence/quorum-initial.txt
+nt(){ "${dc[@]}" exec -T cassandra1 nodetool "$@"; }
+probe(){ "${dc[@]}" exec -T app node scripts/p05-quorum-probe.js "$1" >"evidence/$1.json"; cat "evidence/$1.json"; }
+cache(){ for key in RolesCache PermissionsCache;do nt setauthcacheconfig --cache-name "$key" --validity-period "$1" --update-interval "$1";done; }
+up(){ for _ in {1..90};do if [[ "$(nt status p05_weather | grep -c '^UN ')" == 3 ]];then return;fi;sleep 4;done;return 1; }
+restore(){ "${dc[@]}" start cassandra2 cassandra3; up && cache 2000; }
+nt status p05_weather > evidence/quorum-initial.txt
 test "$(grep -c '^UN ' evidence/quorum-initial.txt)" -eq 3
-id="quorum-$(date +%s)"
-restore(){ "${dc[@]}" start cassandra2 cassandra3 >/dev/null || true; }
+if "${dc[@]}" --profile simulate ps --status running --services | grep -qx simulator;then echo "Stop the simulator first.";exit 1;fi
 trap restore EXIT
-cq(){ "${dc[@]}" exec -T cassandra1 cqlsh -e "CONSISTENCY LOCAL_QUORUM; $1"; }
-cq "INSERT INTO p05_weather.lww_demo (id,value) VALUES ('$id',20); SELECT * FROM p05_weather.lww_demo WHERE id='$id';" | tee evidence/quorum-all-up.txt
-"${dc[@]}" stop cassandra3
-sleep 25
-cq "UPDATE p05_weather.lww_demo SET value=21 WHERE id='$id'; SELECT * FROM p05_weather.lww_demo WHERE id='$id';" | tee evidence/quorum-one-down.txt
-grep -q '21' evidence/quorum-one-down.txt
-"${dc[@]}" stop cassandra2
-sleep 25
-set +e
-cq "SELECT * FROM p05_weather.lww_demo WHERE id='$id';" > evidence/quorum-two-down-read.txt 2>&1
-read_code=$?
-cq "UPDATE p05_weather.lww_demo SET value=22 WHERE id='$id';" > evidence/quorum-two-down-write.txt 2>&1
-write_code=$?
-set -e
-cat evidence/quorum-two-down-read.txt evidence/quorum-two-down-write.txt
-grep -Ei 'unavailable|not enough replicas|cannot achieve consistency|timeout' evidence/quorum-two-down-read.txt
-grep -Ei 'unavailable|not enough replicas|cannot achieve consistency|timeout' evidence/quorum-two-down-write.txt
-printf 'Read exit=%s; write exit=%s; RF=3, R=2 W=2.\n' "$read_code" "$write_code"
+nt repair -full system_auth
+# Keep an already validated session while system_auth itself lacks a majority.
+cache 180000
+probe healthy
+probe transition & background=$!
+sleep 4
+"${dc[@]}" stop -t 30 cassandra3
+wait "$background"
+sleep 12
+nt status p05_weather > evidence/status-one-down.txt
+test "$(grep -c '^UN ' evidence/status-one-down.txt)" -eq 2
+probe one-down
+: >evidence/probe.log
+"${dc[@]}" exec -T -e P05_PROBE_WAIT_MS=60000 app node scripts/p05-quorum-probe.js two-down >evidence/two-down.json 2>evidence/probe.log & worker=$!
+for _ in {1..30};do if grep -q PROBE_CONNECTED evidence/probe.log;then break;fi;sleep 1;done
+grep -q PROBE_CONNECTED evidence/probe.log
+"${dc[@]}" stop -t 30 cassandra2
+sleep 12
+nt status p05_weather >evidence/status-degraded.txt
+test "$(grep -c '^UN ' evidence/status-degraded.txt)" -eq 1
+wait "$worker"
+cat evidence/two-down.json
 restore
 trap - EXIT
+probe recovered

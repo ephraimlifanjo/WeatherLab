@@ -1,0 +1,26 @@
+✔ validates coordinates (5.663387ms)
+✔ generates Cassandra city partition key (0.52398ms)
+✔ converts Open-Meteo local time to UTC (2.786226ms)
+✔ handles UTC day boundary (1.069863ms)
+✔ requires anonymous visitor id (5.730773ms)
+LWW real Cassandra {"id":"a6b57211-cfff-4303-a55b-74e4dfceb680","first":{"value":31,"writeTimestamp":"1797501288219000"},"replay":{"value":31,"writeTimestamp":"1797501288219000"},"newer":{"value":35,"writeTimestamp":"1797501288220000"},"concurrent":{"value":33,"writeTimestamp":"1797501288222000"},"passed":true,"consistency":"LOCAL_QUORUM","note":"Isolated demonstration row; no production observation modified."}
+✔ Isolated P05: Cassandra QUORUM, MongoDB profiles and Q1–Q5 (1391.991511ms)
+✔ Volume and half-open UTC range use the same aligned end (4.488462ms)
+✔ Refuse batches across station or month boundaries (0.956913ms)
+✔ Analytics: absent optional sensors are null, zero rain remains zero, sources stay separate (0.772894ms)
+✔ Generator reproduces rainfall exactly at noon in Meiganga (0.306349ms)
+✔ station-month boundaries and 5-minute volume (4.378336ms)
+✔ 150 unique stations in 5 departments, four essential sensors with optional sensors (2.977708ms)
+✔ rolling mean weighted by observations, excludes missing days (0.503242ms)
+✔ valid measurement and three alerts (6.28045ms)
+✔ reject out of range, string values, wrong units, unknown source and dates without zones (10.829104ms)
+✔ date filters and thresholds (1.166997ms)
+✔ passwords are hashed and verified (274.345493ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1609.830187
